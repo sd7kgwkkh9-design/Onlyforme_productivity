@@ -140,9 +140,8 @@ export function topLayerHost() {
 }
 
 /**
- * 창(dialog)의 내용을 통째로 바꾼다. 그 창 안으로 옮겨 둔 알림(#toast)은 지우지 않고 남겨 둔다.
- * (0.14.1 고침: 창 내용을 replaceChildren()으로 통째로 바꾸면 알림 상자까지 같이 지워져서,
- *  그 뒤로 알림을 띄울 때마다 'box.parentElement' 오류가 났다 — 테마 고르기 창에서 화면 모드를 바꾼 뒤 등)
+ * 창(dialog)의 내용을 통째로 바꾼다. 그 창 안으로 옮겨 둔 알림(#toast)은 남겨 둔다
+ * (같이 지우면 다음 알림부터 'box.parentElement' 오류).
  */
 export function fillDialog(dialog, ...nodes) {
   const keep = dialog.querySelector(':scope > #toast');
@@ -219,7 +218,7 @@ export function ask(message, buttons) {
   });
 }
 
-// ---------------------------------------------------------------- 오른쪽 칸 → 달력으로 끌기 (0.15.0)
+// ---------------------------------------------------------------- 오른쪽 칸 → 달력으로 끌기
 // 넓은 화면에서 오른쪽 하루 칸의 일정·루틴 기록을 달력(월간·주간)의 날짜로 끌어다 놓는다.
 // 지금 끌고 있는 것: {type: 'item', id, date, title} 또는 {type: 'log', log}. main.js가 놓는 자리를 처리한다.
 export const paneDrag = { current: null };

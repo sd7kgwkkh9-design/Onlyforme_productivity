@@ -1,5 +1,5 @@
 """
-0.13.0 생활 도구 API — 습관, 프로젝트, 기념일. api.py와 같은 /api 묶음(blueprint)에 붙는다.
+생활 도구 API — 습관, 프로젝트, 기념일. api.py와 같은 /api 묶음(blueprint)에 붙는다.
 (시간표는 timetable.py, 급한 할 일은 api.py의 /api/items/<id>/urgent)
 
 습관 (하루에 몇 번 하는 생활 습관. 루틴과 달리 시간·메모 없이 '횟수'만 센다)
@@ -22,8 +22,8 @@
 기념일 (생일·기념일은 매년, 음력 가능 / 날짜 세기는 100일마다 + 해마다)
   GET    /api/anniversaries?today=        목록 + 다음에 오는 날 + (날짜 세기) 오늘이 며칠째인지
   POST   /api/anniversaries               추가 {title, emoji, kind, date, lunar, leap, from_one, dday_days}
-                                            dday_days: 며칠 전부터 첫 화면 띠에 D-day로 (0 = 안 띄움, 7·14·30·60·100. 0.14.2)
-                                            예전처럼 dday(true/false)만 보내면 true → 30, false → 0
+                                            dday_days: 며칠 전부터 첫 화면 띠에 D-day로 (0 = 안 띄움, 7·14·30·60·100)
+                                            dday(true/false)만 보내도 된다: true → 30, false → 0
   PUT    /api/anniversaries/<id>          수정 (보낸 칸만)
   DELETE /api/anniversaries/<id>          삭제
   달력에 보이는 날짜는 /api/calendar, /api/day의 annivs에 같이 실린다.
@@ -658,7 +658,7 @@ MAX_URGENT = 8
 
 def overview_extras(db, today):
     """
-    /api/overview에 더하는 0.13.0 내용 (api_tools.overview_data가 부른다)
+    /api/overview에 더하는 습관·프로젝트·기념일 (api_tools.overview_data가 부른다)
       urgent   : 급한 할 일 (안 한 것) — '오늘 챙길 것' 줄
       habits   : 습관과 오늘 횟수
       projects : 진행 중인 프로젝트 (기간이 오늘을 지나는 것, 또는 기간 없는 것)
@@ -679,7 +679,7 @@ def overview_extras(db, today):
         and (not p["start_date"] or p["start_date"] <= (today + timedelta(days=7)).isoformat())
         and (not p["end_date"] or p["end_date"] >= today.isoformat())
     ]
-    # 기념일마다 정한 날(dday_days)만큼 전부터 띄운다 (0.14.2)
+    # 기념일마다 정한 날(dday_days)만큼 전부터 띄운다
     rows = db.execute("SELECT * FROM anniversaries WHERE dday_days > 0").fetchall()
     lead = {r["id"]: r["dday_days"] for r in rows}
     annivs = [

@@ -1,9 +1,9 @@
-// 달력 꾸미기 (0.11.0): 날짜에 스티커(이모지)를 붙인다.
+// 달력 꾸미기: 날짜에 스티커(이모지)를 붙인다.
 //
 // - 날짜마다 스티커 하나. 서버(day_marks 표)에 저장되어 다른 기기에도 똑같이 보인다.
 // - 월간 칸·주간 화면에는 스티커가 날짜 숫자 옆에 보인다.
 // - 여는 곳: 하루 화면 위쪽의 '스티커' 버튼, 날짜를 두 손가락 클릭(오른쪽 클릭).
-// - 0.11.0의 형광펜(칸 배경 칠하기)은 0.14.0에서 뺐다. 테마·배경 사진은 기기마다 따로라서 settings.js에 있다.
+// - 테마·배경 사진은 기기마다 따로라서 settings.js에 있다.
 
 import { api } from './api.js';
 import { el, fillDialog, formatLong, toast } from './utils.js';
@@ -16,7 +16,7 @@ const STICKERS = [
 
 // 'YYYY-MM-DD' → { sticker }
 const marks = new Map();
-// 0.14.0: 일기를 쓴 날 'YYYY-MM-DD' → 기분 이모지('' 가능). 달력에는 작은 점 하나만 보인다 (diary.js)
+// 일기를 쓴 날 'YYYY-MM-DD' → 기분 이모지('' 가능). 달력에는 작은 점 하나만 보인다 (diary.js)
 const diaries = new Map();
 
 export const markOf = (date) => marks.get(date) || null;

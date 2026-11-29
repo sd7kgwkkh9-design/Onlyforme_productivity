@@ -3,21 +3,21 @@
 //   상단 바      ─ 메모장, 챙기기, 이전/다음, 제목(눌러서 이동), 오늘, 일기, 주간 배치, 🔍 검색, 빠른 입력, [월간 | 이번 주 | 시간표], 카테고리, 🔒, ⚙ 설정
 //   월간 화면    ─ FullCalendar (오픈소스)
 //   주간 화면    ─ week.js (직접 구현) + edgepager.js (끝에서 당겨 주 넘기기)
-//   시간표 화면  ─ timetable.js (0.13.0: 매주 반복되는 틀. 달력에 어떻게 보일지는 기기마다 고른다)
+//   시간표 화면  ─ timetable.js (매주 반복되는 틀. 달력에 어떻게 보일지는 기기마다 고른다)
 //   오른쪽 칸    ─ 넓은 화면: 고른 날짜의 일정 (sheet.js의 pane)
 //   팝업 창      ─ 좁은 화면의 날짜 일정, 카테고리 관리, 루틴·습관·기념일, 일기 모아 보기 (sheet.js의 modal)
 //   빠른 이동    ─ jump.js
 //   ⚙ 설정       ─ settings.js (화면 테마, 글꼴, 로그아웃, 버전)
 //   동기화       ─ sync.js (다른 기기에서 바꾼 내용을 몇 초 안에 반영)
 //   생산성 도구
-//     메모장     ─ notes.js (왼쪽 칸/창: 메모·목표·할 일)   달력 위 띠 ─ strip.js (배너 글귀 + D-day + 목표)
-//     빠른 입력  ─ quick.js (+ quickadd.py, 반복 일정)       0.14.0     ─ 일기 diary.js · 검색 search.js · 백업 backup.js · 테마 themes.js
-//     루틴       ─ routines.js (일정과 따로 저장되는 루틴 기록)
-//     0.13.0     ─ 습관 habits.js · 기념일 annivs.js · 프로젝트 projects.js · 캘린더만 잠그기 (아래 8번, 서버는 lock.py)
+//     메모장     ─ notes.js (왼쪽 칸/창)                    달력 위 띠 ─ strip.js (배너 글귀 + D-day + 목표)
+//     빠른 입력  ─ quick.js (+ quickadd.py)                  루틴       ─ routines.js (일정과 따로 저장되는 기록)
+//     챙기기     ─ habits.js · annivs.js · repeats.js         그 밖      ─ diary.js · search.js · backup.js · themes.js · projects.js
+//     캘린더만 잠그기 ─ 아래 8번 (서버는 lock.py)
 //     끌어서 옮기기 / Option 누르고 끌어서 복사 / 오른쪽 클릭 메뉴 ─ 아래 5번 (ctxmenu.js, datepop.js)
 //
 // 안전 장치: 달력을 가장 먼저 그리고, 나머지 기능은 하나씩 safely()로 감싸서 켠다.
-// 어느 한 기능에 문제가 생겨도(예: 서버를 새 버전으로 바꿨는데 화면 파일 일부가 예전 것) 달력은 계속 보인다.
+// 어느 한 기능에 문제가 생겨도(예: 서버만 새 버전이고 화면 파일 일부는 캐시에 남은 옛것) 달력은 계속 보인다.
 
 import { api, leavePage, prefetch } from './api.js';
 import { chooseAt, openMenu } from './ctxmenu.js';
@@ -41,18 +41,18 @@ import { addDays, ask, el, formatShort, formatTimeRange, icon, paneDrag, toDateS
 import { TimetableView, displayMode } from './timetable.js';
 import { WeekView, startOfWeek, weekTitle } from './week.js';
 
-// ============================================================ 필요할 때 불러오는 모듈 (0.12.1)
+// ============================================================ 필요할 때 불러오는 모듈
 // 공유·구독·위젯 창, 패스키 창, 습관·기념일 창, 검색, 백업은 누를 때만 받아 온다.
 // 첫 화면이 읽어야 할 코드가 줄어서 휴대폰에서 더 빨리 뜬다. (주소는 import map이 지문 붙은 주소로 바꿔 준다)
 const later = {
   links: () => import('./links.js'),
   security: () => import('./security.js'),
-  habits: () => import('./habits.js'),   // 습관 관리 창 (0.13.0)
-  annivs: () => import('./annivs.js'),   // 기념일 창 (0.13.0)
-  search: () => import('./search.js'),   // 검색 (0.14.0)
-  backup: () => import('./backup.js'),   // 백업 · 되살리기 (0.14.0)
-  shortcuts: () => import('./shortcuts.js'), // 단축키 목록 (0.15.0)
-  repeats: () => import('./repeats.js'), // 반복하는 일 창 (0.15.3)
+  habits: () => import('./habits.js'),   // 습관 관리 창
+  annivs: () => import('./annivs.js'),   // 기념일 창
+  search: () => import('./search.js'),   // 검색
+  backup: () => import('./backup.js'),   // 백업 · 되살리기
+  shortcuts: () => import('./shortcuts.js'), // 단축키 목록
+  repeats: () => import('./repeats.js'), // 반복하는 일 창
 };
 const openShortcuts = () => later.shortcuts().then((m) => m.openShortcuts()).catch(loadFailed);
 const openLinks = (tab) => later.links().then((m) => m.openLinks(tab)).catch(loadFailed);
@@ -101,7 +101,7 @@ const ttEl = $('timetable');
 const paneHost = $('pane-day');
 const APP_NAME = document.body.dataset.appName || '나를 위한 캘린더';
 const COPY_PLACEHOLDER = 'copy-placeholder'; // Option 끌기로 복사하는 동안 놓은 칸에 잠깐 보여 주는 일정의 id
-// 이 기기의 잠금 설정 (0.13.0, index.html의 data-lock — lock.py의 client_settings). 설정 창에서 바꾸면 'lock-config' 이벤트로 알려 준다
+// 이 기기의 잠금 설정 (index.html의 data-lock — lock.py의 client_settings). 설정 창에서 바꾸면 'lock-config' 이벤트로 알려 준다
 const lockConfig = (() => { try { return JSON.parse(document.body.dataset.lock || '{}'); } catch { return {}; } })();
 window.addEventListener('lock-config', (e) => Object.assign(lockConfig, e.detail || {}));
 
@@ -111,7 +111,7 @@ const wide = window.matchMedia('(min-width: 960px)');
 const phone = window.matchMedia('(max-width: 640px)');
 
 const state = {
-  view: 'month',                       // 'month' | 'week' | 'timetable' (0.13.0)
+  view: 'month',                       // 'month' | 'week' | 'timetable'
   weekStart: startOfWeek(todayStr()),  // 주간 화면이 보여 주는 주의 일요일
   selected: todayStr(),                // 오른쪽 칸에 열려 있는 날짜
   dragging: false,                     // 월간 화면에서 일정을 끌고 있는 중 (좌우 넘기기와 헷갈리지 않게)
@@ -151,7 +151,7 @@ function toEvent(o, index) {
   };
 }
 
-// 시간표의 수업 → FullCalendar 이벤트 (0.13.0, 보기 설정이 '같이'일 때만). 그날 일정보다 위에, 시작 시간 순서로.
+// 시간표의 수업 → FullCalendar 이벤트 (보기 설정이 '같이'일 때만). 그날 일정보다 위에, 시작 시간 순서로.
 function toClassEvent(c) {
   const [h, m] = c.start_time.split(':').map(Number);
   return {
@@ -165,7 +165,7 @@ function toClassEvent(c) {
   };
 }
 
-// 기념일 → FullCalendar 이벤트 (0.13.0): 칸 맨 위에 '🎂 엄마 생신', '💕 만난 날 100일'
+// 기념일 → FullCalendar 이벤트: 칸 맨 위에 '🎂 엄마 생신', '💕 만난 날 100일'
 function toAnnivEvent(a) {
   return {
     id: `a${a.id}@${a.date}`,
@@ -178,7 +178,7 @@ function toAnnivEvent(a) {
   };
 }
 
-// 반복하는 일 → FullCalendar 이벤트 (0.15.3): 기념일 바로 아래, 일정보다 위에 '🗑️ 분리수거'
+// 반복하는 일 → FullCalendar 이벤트: 기념일 바로 아래, 일정보다 위에 '🗑️ 분리수거'
 function toRepeatEvent(r, index) {
   return {
     id: `p${r.id}@${r.date}`,
@@ -208,7 +208,7 @@ function toRoutineEvent(log, index) {
   };
 }
 
-// ---- 주소에 보던 화면 남기기 (0.10.0)
+// ---- 주소에 보던 화면 남기기
 //   /?month=2026-11&day=2026-11-12      월간 화면의 11월, 12일이 열린 상태
 //   /?week=2026-11-08                   11월 8일(일)부터의 한 주
 // - 달·주를 넘기면 주소가 바뀌어서(방문 기록이 쌓여서) 브라우저의 '뒤로 가기'로 보던 화면에 돌아갈 수 있다.
@@ -223,7 +223,7 @@ function readUrl() {
     week: week && DATE_RE.test(week) ? startOfWeek(week) : null,
     month: month && /^\d{4}-\d{2}$/.test(month) ? month : null,
     day: day && DATE_RE.test(day) ? day : null,
-    timetable: p.get('view') === 'timetable',   // /?view=timetable (0.13.0)
+    timetable: p.get('view') === 'timetable',   // /?view=timetable
   };
 }
 const startUrl = readUrl();
@@ -253,7 +253,7 @@ const calendar = new FullCalendar.Calendar(calendarEl, {
   eventDragStop: (info) => {
     document.body.classList.remove('is-dragging-event');
     copyDrag.stop(info); // eventDrop보다 먼저 불린다 → 이 순간 복사인지 정해 둔다
-    paneDrop.finish(info); // 0.15.0: 오른쪽 칸(그날 목록)에 놓았으면 그 날짜로
+    paneDrop.finish(info); // 오른쪽 칸(그날 목록)에 놓았으면 그 날짜로
     setTimeout(() => { state.dragging = false; }, 50); // 손을 뗄 때의 스와이프 판정이 끝난 뒤
   },
   eventDrop: (info) => dropEvent(info),
@@ -283,7 +283,7 @@ const calendar = new FullCalendar.Calendar(calendarEl, {
             ...items.map(toEvent), ...logs.map(toRoutineEvent),
           ]);
           copyDrag.clearPlaceholders(); // 복사하는 동안 잠깐 보여 준 자리 표시는 진짜 복사본으로 바뀐다
-          idle(prefetchNeighborMonths); // 지난달·다음 달을 미리 받아 둔다 → 넘기는 순간 바로 보인다 (0.12.1)
+          idle(prefetchNeighborMonths); // 지난달·다음 달을 미리 받아 둔다 → 넘기는 순간 바로 보인다
         } catch (e) {
           failure(e);
           toast(e.message, 'error');
@@ -393,7 +393,7 @@ function prefetchNeighborMonths() {
 
 calendar.render();
 window.__appReady = true; // 달력이 그려졌으면 '화면을 불러오지 못했어요' 안내는 띄우지 않는다 (index.html)
-// 첫 화면 보여 주기 (0.12.1): 이 파일의 나머지(띠·하루 칸·메모장)와 페이지에 실려 온 내용까지 다 그린 뒤,
+// 첫 화면 보여 주기: 이 파일의 나머지(띠·하루 칸·메모장)와 페이지에 실려 온 내용까지 다 그린 뒤,
 // 화면에 처음 그려지기 직전에 한 번에 보여 준다 → 띠가 늦게 생기면서 달력이 밀려 내려가는 덜컹거림이 없다.
 requestAnimationFrame(() => document.body.classList.remove('is-booting'));
 safely('상단 제목', updateHeader);
@@ -401,7 +401,7 @@ phone.addEventListener('change', () => safely('상단 제목', updateHeader));
 
 // ============================================================ 2. 날짜 열기 (오른쪽 칸 / 팝업)
 
-// 날짜 칸에 마우스를 올리거나 손가락을 대는 순간 그날 내용을 미리 받아 둔다 (0.12.1).
+// 날짜 칸에 마우스를 올리거나 손가락을 대는 순간 그날 내용을 미리 받아 둔다.
 // 누르기까지 걸리는 짧은 시간(보통 0.1~0.3초) 동안 받아 와서, 눌렀을 때 하루 화면이 기다림 없이 바로 열린다.
 const DAY_SELECTOR = 'td.fc-daygrid-day[data-date], .wk-day[data-date], .wk-col[data-date]';
 let hoverTimer = 0;
@@ -443,7 +443,7 @@ safely('오른쪽 칸', () => {
 // 지금 화면에서 일정 입력 창을 띄울 곳: 넓은 화면은 오른쪽 칸, 좁은 화면은 팝업
 const editSheet = () => (wide.matches && paneSheet ? paneSheet : modalSheet);
 
-// 시간표 화면 (0.13.0) — 칸 넣기·고치기 창은 팝업에 띄운다
+// 시간표 화면 — 칸 넣기·고치기 창은 팝업에 띄운다
 safely('시간표', () => {
   ttView = new TimetableView(ttEl, { sheet: () => modalSheet, onChanged: () => refreshAll() });
 });
@@ -454,7 +454,7 @@ async function editClassBlock(blockId) {
   ttView.editBlock(blockId);
 }
 
-// 습관·기념일 창 (0.13.0, 누를 때 받아 온다)
+// 습관·기념일 창 (누를 때 받아 온다)
 function openHabits() {
   later.habits().then(({ habitManager }) => modalSheet?.showView('habits', habitManager({ onChanged: refreshStrip }))).catch(loadFailed);
 }
@@ -464,15 +464,14 @@ function openAnnivs(date = null) {
 function openRoutines() {
   modalSheet?.showView('routines', routineManager({ onChanged: refreshAll, returnTo: null }));
 }
-// 반복하는 일 (0.15.3): editId를 주면 그 반복을 고치는 창으로 바로
+// 반복하는 일: editId를 주면 그 반복을 고치는 창으로 바로
 function openRepeats(editId = null) {
   later.repeats().then(({ repeatManager }) => modalSheet?.showView('repeats', repeatManager({ onChanged: refreshAll, editId }))).catch(loadFailed);
 }
 
-// 챙기기 (0.14.0): 상단 버튼 → [🏃 루틴 / 💧 습관 / 🎂 기념일 / 🔁 반복(0.15.3)]
-// 반복해서 챙기는 것을 한곳에 모았다. 0.13.0까지 습관·기념일은 ⚙ 설정 안에 있었다 ('설정은 설정만').
+// 챙기기: 상단 버튼 → [🏃 루틴 / 💧 습관 / 🎂 기념일 / 🔁 반복]
 safely('챙기기', () => {
-  // 버튼이 두 개다 (0.14.2): 넓은 화면은 '빠른 입력' 오른쪽(#btn-care), 휴대폰은 위 줄(#btn-care-m). 보이는 쪽에 메뉴를 붙인다.
+  // 버튼이 두 개다: 넓은 화면은 '빠른 입력' 오른쪽(#btn-care), 휴대폰은 위 줄(#btn-care-m). 보이는 쪽에 메뉴를 붙인다.
   const buttons = [$('btn-care'), $('btn-care-m')].filter(Boolean);
   const menu = $('care-menu');
   if (!buttons.length || !menu) return;
@@ -564,8 +563,7 @@ safely('주 넘기기', () => attachEdgePager(weekEl, {
 
 // ============================================================ 4. 보기 전환과 이동
 
-// 보기 버튼(월간·이번 주·시간표) 밑의 흰 받침이 누른 쪽으로 미끄러진다 (0.15.2, 아이폰 세그먼트 컨트롤처럼)
-// 받침은 버튼과 따로 있는 칸 하나다. 글꼴·글자 크기가 바뀌어 버튼 폭이 달라지면 ResizeObserver가 다시 맞춘다 (처음 한 번만 애니메이션 없이).
+// 선택된 보기 버튼 뒤의 받침. 글꼴·글자 크기로 버튼 폭이 바뀌면 다시 맞춘다.
 const viewSwitch = document.querySelector('.view-switch');
 const viewThumb = viewSwitch && el('span', { class: 'seg-thumb', 'aria-hidden': 'true' });
 let thumbPlaced = false;
@@ -595,7 +593,7 @@ function smoothly(change) {
     Promise.resolve(change()),
     new Promise((resolve) => { setTimeout(resolve, 150); }),
   ]));
-  // 브라우저가 전환을 건너뛰면(창 크기가 바뀌는 중 등) ready가 거절된다 — 화면은 이미 바뀌었으니 조용히 넘어간다 (0.15.2)
+  // 브라우저가 전환을 건너뛰면(창 크기가 바뀌는 중 등) ready가 거절된다 — 화면은 이미 바뀌었으니 조용히 넘어간다
   transition.ready.catch(() => {});
 }
 
@@ -751,7 +749,7 @@ on(weekBtn, 'click', () => setView('week'));
 on(ttBtn, 'click', () => setView('timetable'));
 on($('btn-categories'), 'click', () => modalSheet?.showCategories());
 
-// 검색 (0.14.0, 단축키 /): 고른 결과를 그 자리에서 연다
+// 검색 (단축키 /): 고른 결과를 그 자리에서 연다
 function openSearchBox() {
   later.search().then(({ openSearch }) => openSearch({
     onOpenDate: (date) => showDate(date),
@@ -764,7 +762,7 @@ function openSearchBox() {
 }
 on($('btn-search'), 'click', openSearchBox);
 
-// 일기 모아 보기 (0.14.0, '시간 돌아보기' 자리). 쓰는 곳은 하루 화면 아래
+// 일기 모아 보기 ('시간 돌아보기' 자리). 쓰는 곳은 하루 화면 아래
 on($('btn-diary'), 'click', () => modalSheet?.showView('diaries', diaryList({
   onChanged: refreshAll,
   onOpenDate: (date) => { modalSheet.close(); showDate(date); },
@@ -808,14 +806,14 @@ document.addEventListener('keydown', (e) => {
   if (e.altKey || e.metaKey || e.ctrlKey) return;
   if (document.querySelector('dialog[open]') || anyMenuOpen()) return;
   if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
-  // ? (Shift + /) = 단축키 목록 (0.15.0). 키 자리(code)로 보니 한글 자판이어도 된다. 그 밖의 키는 Shift를 누르면 무시
+  // ? (Shift + /) = 단축키 목록. 키 자리(code)로 보니 한글 자판이어도 된다. 그 밖의 키는 Shift를 누르면 무시
   if (e.shiftKey) {
     if (e.code === 'Slash') { e.preventDefault(); openShortcuts(); }
     return;
   }
   if (e.code === 'KeyN') { e.preventDefault(); quick?.open(); return; } // N = 빠른 입력 (한글 자판이어도)
-  if (e.code === 'KeyL' && lockConfig.login) { e.preventDefault(); lockNow(); return; } // L = 지금 잠그기 (0.13.0)
-  if (e.code === 'Slash') { e.preventDefault(); openSearchBox(); return; } // / = 검색 (0.14.0)
+  if (e.code === 'KeyL' && lockConfig.login) { e.preventDefault(); lockNow(); return; } // L = 지금 잠그기
+  if (e.code === 'Slash') { e.preventDefault(); openSearchBox(); return; } // / = 검색
   if (e.target.closest?.('.pane, .notes')) return;
   if (e.key === 'ArrowLeft') navigate(-1);
   else if (e.key === 'ArrowRight') navigate(1);
@@ -853,7 +851,7 @@ on(wrapEl, 'drop', async (e) => {
   setDropTarget(null);
   if (!cell || (!itemId && !fromPane)) return;
   e.preventDefault();
-  if (fromPane) { // 0.15.0: 오른쪽 칸의 일정·루틴 기록 → 달력의 날짜
+  if (fromPane) { // 오른쪽 칸의 일정·루틴 기록 → 달력의 날짜
     paneDrag.current = null;
     await dropTo(fromPane, cell.dataset.date, { x: e.clientX, y: e.clientY, copyKey: copyDrag.isKey(e) });
     return;
@@ -867,7 +865,7 @@ function flashDate(date) {
   requestAnimationFrame(() => {
     const cell = calendarEl.querySelector(`td.fc-daygrid-day[data-date="${date}"]`) || weekEl.querySelector(`[data-date="${date}"]`);
     if (!cell?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    // Web Animations API: 같은 칸을 연달아 반짝여도 처음부터 다시 (예전처럼 클래스를 뗐다 붙이며 화면을 다시 계산시키지 않는다)
+    // 클래스를 뗐다 붙이는 대신 Web Animations API: 연달아 반짝여도 처음부터 다시, 강제 레이아웃 없음
     const accent = getComputedStyle(cell).getPropertyValue('--accent').trim() || '#2347C8';
     const on = { background: `color-mix(in srgb, ${accent} 22%, transparent)`, boxShadow: `inset 0 0 0 2px ${accent}` };
     cell.animate([on, { ...on, offset: 0.35 }, { background: 'transparent', boxShadow: 'inset 0 0 0 2px transparent' }],
@@ -877,10 +875,8 @@ function flashDate(date) {
 
 // ---- 5-2. Option(⌥)을 누르고 끌기 = 복사 (윈도우는 Alt. Ctrl은 끄는 도중에 누를 때만 된다 — 끌기 전에 누르면 FullCalendar가 끌기를 시작하지 않는다)
 //
-// 0.8까지는 복사가 되긴 했지만 '실패한 것처럼' 보였다:
-//   ① 끄는 동안 원래 일정이 사라져서 옮기기처럼 보였고  ② 놓으면 원래 자리로 튕겨 돌아갔고
-//   ③ 복사본이 꽉 찬 칸의 '+n' 안에 숨어 버렸다.
-// 그래서 지금은
+// FullCalendar 기본 동작만으로는 복사가 '실패한 것처럼' 보인다 (끄는 동안 원래 일정이 사라지고, 놓으면 튕겨 돌아가고,
+// 복사본이 '+n'에 숨는다). 그래서
 //   - 끄는 동안 키 상태를 계속 지켜보다가(키를 누르고 떼는 것 + 마우스가 움직일 때의 키 상태),
 //     복사면 원래 일정을 제자리에 그대로 보여 주고, 끌고 있는 일정에 '＋ 복사' 표시를 붙인다.
 //     (맥 트랙패드의 세 손가락 끌기처럼 놓는 순간 키 정보가 빠지는 경우도 이 기록으로 판단한다)
@@ -923,7 +919,7 @@ const copyDrag = {
       }
     } else {
       copyDrag.set(copyDrag.isKey(e));
-      paneDrop.update(e.clientX, e.clientY); // 오른쪽 칸 위인지 (0.15.0)
+      paneDrop.update(e.clientX, e.clientY); // 오른쪽 칸 위인지
     }
   },
   // 놓은 칸에 바로 보여 주는 자리 표시 (저장 → 다시 불러오기가 끝나면 지운다)
@@ -967,7 +963,7 @@ async function dropEvent(info) {
   const to = info.event.startStr.slice(0, 10);
   const copyKey = copyDrag.decided || copyDrag.isKey(info.jsEvent);
   copyDrag.decided = false;
-  // 0.15.0: 놓으면 '옮기기 / 복사 / 취소'를 고른다 (Option·Alt를 누르고 끌었으면 묻지 않고 복사)
+  // 놓으면 '옮기기 / 복사 / 취소'를 고른다 (Option·Alt를 누르고 끌었으면 묻지 않고 복사)
   const name = kind === 'routine' ? logLabel(log) : info.oldEvent.title;
   const action = copyKey ? 'copy' : await chooseDrop(pointOf(info.jsEvent, info.el), name, to);
   if (!action) { info.revert(); return; }
@@ -991,7 +987,7 @@ async function dropEvent(info) {
   }
 }
 
-// ---- 5-2b. 놓은 뒤 '옮기기 / 복사 / 취소' 고르기 (0.15.0)
+// ---- 5-2b. 놓은 뒤 '옮기기 / 복사 / 취소' 고르기
 //   실수로 옮겨지는 일이 없고, Option(Alt) 키를 몰라도 복사할 수 있다. 키보드: Enter = 옮기기, C = 복사, Esc = 취소
 function chooseDrop({ x, y }, name, to) {
   return chooseAt(x, y, {
@@ -1028,7 +1024,7 @@ async function dropTo(what, to, { x, y, copyKey = false }) {
   } catch (err) { toast(err.message, 'error'); }
 }
 
-// 달력의 일정을 오른쪽 칸(그날 목록)으로 끌어다 놓기 (0.15.0)
+// 달력의 일정을 오른쪽 칸(그날 목록)으로 끌어다 놓기
 //   FullCalendar는 달력 바깥에 놓으면 제자리로 돌려놓기만 하니, 끄는 동안 손이 오른쪽 칸 위에 있는지 지켜보다가
 //   그 위에서 손을 떼면 오른쪽 칸이 보여 주는 날짜로 옮기거나 복사한다.
 const paneDrop = {
@@ -1200,7 +1196,7 @@ async function deleteLog(log) {
 // ============================================================ 6. 새로 고침과 동기화
 
 // 보이는 화면(월간·주간·오른쪽 칸 목록·메모장)을 모두 새로 불러온다.
-// 0.12.1: 하나씩 차례로 기다리지 않고 한꺼번에 보낸다 (서버가 멀수록 차이가 크다).
+// 하나씩 차례로 기다리지 않고 한꺼번에 보낸다 (서버가 멀수록 차이가 크다).
 async function reloadViews() {
   calendar.refetchEvents();
   await Promise.allSettled([
@@ -1231,9 +1227,9 @@ configureSheets({
   onDataChanged: refreshAll,
   onItemMenu: (e, occ, sheet) => itemMenu(e, occ, sheet),
   onLogMenu: (e, log, sheet) => logMenu(e, log, sheet),
-  onEditClass: (blockId) => editClassBlock(blockId),   // 0.13.0: 하루 화면의 수업 → 시간표에서 고치기
+  onEditClass: (blockId) => editClassBlock(blockId),   // 하루 화면의 수업 → 시간표에서 고치기
   onOpenAnnivs: () => openAnnivs(),
-  onOpenRepeats: (id) => openRepeats(id),   // 0.15.3: 하루 화면의 반복 이름표
+  onOpenRepeats: (id) => openRepeats(id),   // 하루 화면의 반복 이름표
 });
 
 // 시간표를 달력에 어떻게 보일지(같이 / 아래 / 따로) 바꾸면 보이는 화면을 다시 그린다 (받은 내용은 그대로라 바로 바뀐다)
@@ -1241,7 +1237,7 @@ window.addEventListener('tt-display-change', () => { reloadViews(); modalSheet?.
 
 // ============================================================ 7. 나머지 시작
 
-// 공유·인쇄 (0.10.0): 고른 날짜와 그 날짜가 든 주 (주간 화면이면 보고 있는 주)
+// 공유·인쇄: 고른 날짜와 그 날짜가 든 주 (주간 화면이면 보고 있는 주)
 safely('공유', () => initShare({
   button: $('btn-share'),
   menu: $('share-menu'),
@@ -1271,12 +1267,12 @@ safely('설정', () => initSettings({
   loginEnabled: document.body.dataset.login === '1',
   appName: APP_NAME,
   version: document.body.dataset.version,
-  onOpenLinks: (tab) => openLinks(tab),          // 공유 링크·캘린더 구독·위젯 (0.12.0)
-  onOpenSecurity: () => openSecurity(),          // 잠금 · 패스키 (0.12.0, 0.13.0에서 잠금 설정을 더함)
+  onOpenLinks: (tab) => openLinks(tab),          // 공유 링크·캘린더 구독·위젯
+  onOpenSecurity: () => openSecurity(),          // 잠금 · 패스키
   bioLock: document.body.dataset.bioLock === '1' || lockConfig.auto,
   onLockNow: lockConfig.login ? () => lockNow() : null,
-  onOpenBackup: () => later.backup().then((m) => m.openBackup()).catch(loadFailed),   // 내 데이터 (0.14.0)
-  onOpenShortcuts: openShortcuts,                                                    // 단축키 목록 (0.15.0)
+  onOpenBackup: () => later.backup().then((m) => m.openBackup()).catch(loadFailed),   // 내 데이터
+  onOpenShortcuts: openShortcuts,                                                    // 단축키 목록
 }));
 
 // ---- 달력 위 띠, 메모장, 빠른 입력
@@ -1286,7 +1282,7 @@ safely('달력 위 띠', () => {
     onOpenDate: (date) => showDate(date),
     onOpenGoal: (goalId) => notes?.open({ goalId }),
     onOpenGoals: () => notes?.open({ tab: 'goal' }),
-    onOpenNotes: (opts) => notes?.open(opts),               // 0.13.0: 급한 할 일, 프로젝트
+    onOpenNotes: (opts) => notes?.open(opts),               // 급한 할 일, 프로젝트
     onTodosChanged: () => notes?.reload(),
     onManageHabits: () => openHabits(),
   });
@@ -1305,10 +1301,15 @@ safely('메모장', () => {
       const sheet = editSheet();
       sheet?.openForm({ mode: 'edit', item, scope: 'all', ctxDate: null, returnTo: sheet === paneSheet ? 'day' : null });
     },
-    // 프로젝트에서 '+ 일정 추가' (0.13.0): 그 프로젝트가 골라진 채로 일정 입력 창
+    // 프로젝트에서 '+ 일정 추가': 그 프로젝트가 골라진 채로 일정 입력 창
     onAddEvent: (prefill) => {
       const sheet = editSheet();
       sheet?.openForm({ mode: 'create', ctxDate: state.selected, returnTo: sheet === paneSheet ? 'day' : null, prefill: { ...prefill, dates: [state.selected] } });
+    },
+    // '나중에'의 '자세히': 날짜 없이 일정 입력 창 (날짜를 고르면 그날 일정, 비워 두면 나중에)
+    onAddUndated: (prefill) => {
+      const sheet = editSheet();
+      sheet?.openForm({ mode: 'create', ctxDate: null, returnTo: sheet === paneSheet ? 'day' : null, prefill: { ...prefill, dates: [] } });
     },
   });
 });
@@ -1373,11 +1374,11 @@ urlSync.ready = true;
 syncUrl({ replace: true }); // 처음 연 화면을 주소에 적어 둔다 (기록은 쌓지 않음)
 if (wide.matches) safely('오른쪽 칸', () => paneSheet?.showDay(state.selected)); // 오른쪽 칸: 오늘 (또는 주소의 날짜)
 
-// 날씨 (0.10.0): 받아 오면 보이는 화면에 붙인다. 못 받아 오면 아무것도 안 한다.
+// 날씨: 받아 오면 보이는 화면에 붙인다. 못 받아 오면 아무것도 안 한다.
 onWeather(() => safely('날씨', () => {
   decorateMonth(calendarEl);
   decorateWeek(weekEl);
-  decorateTimed(calendarEl);   // 일정 시간의 날씨 (0.11.0)
+  decorateTimed(calendarEl);   // 일정 시간의 날씨
   decorateTimed(weekEl);
   paneSheet?.updateWeather();
   modalSheet?.updateWeather();
@@ -1387,7 +1388,7 @@ loadWeather();
 refreshStrip().catch(() => {});
 safely('동기화', () => startSync(onRemoteChange));
 
-// ============================================================ 8. 캘린더만 잠그기 (0.13.0, 서버는 lock.py)
+// ============================================================ 8. 캘린더만 잠그기 (서버는 lock.py)
 //   - 🔒 버튼 / 단축키 L: 서버에 '잠김'을 적고 잠금 화면으로. 화면의 일정은 먼저 지운다 (api.js의 leavePage).
 //   - 자리를 비우면 가리기(설정에서 켬): 이 창을 떠나면(다른 창·탭을 누르면) 흐리게 가린다. 누르면 다시 보인다.
 //   - 공용 PC 모드: 띠 내용 등을 이 기기에 남기지 않는다 (strip.js).

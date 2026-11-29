@@ -6,7 +6,7 @@
   <title>{{ '잠금' if mode == 'unlock' else '로그인' }} - {{ app_name }}</title>
   {% include "_head.html" %}
 </head>
-{# mode: login(로그인) | unlock(잠긴 화면 — 0.12.0 '열 때마다 생체 인증', 0.13.0 '지금 잠그기'·자동 잠금·PIN) #}
+{# mode: login(로그인) | unlock(잠긴 화면 — '열 때마다 생체 인증', '지금 잠그기'·자동 잠금·PIN) #}
 <body class="gate" data-mode="{{ mode }}" data-next="{{ request.args.get('next', '') }}" data-auto="{{ '0' if pin else '1' }}">
   <main class="gate-card">
     <img class="gate-icon" src="{{ url_for('static', filename='icons/icon-192.png') }}" alt="" width="64" height="64">
@@ -15,7 +15,7 @@
 
     {% set action = url_for('auth.unlock' if mode == 'unlock' else 'auth.login', next=request.args.get('next')) if request.args.get('next') else url_for('auth.unlock' if mode == 'unlock' else 'auth.login') %}
     {% if pin %}
-    {# 0.13.0: PIN으로 열기 (숫자 4~8자리). 남들과 같이 쓰는 컴퓨터에서 비밀번호를 매번 치지 않게 #}
+    {# PIN으로 열기 (숫자 4~8자리). 남들과 같이 쓰는 컴퓨터에서 비밀번호를 매번 치지 않게 #}
     <form method="post" action="{{ action }}" class="gate-form gate-pin">
       <label class="label" for="pin">PIN</label>
       <input class="input pin-input" type="password" id="pin" name="pin" inputmode="numeric" pattern="[0-9]*"

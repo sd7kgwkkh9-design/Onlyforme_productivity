@@ -52,7 +52,7 @@ def seed_demo(app, today=None):
         }
         return post("/api/items", body)
 
-    # 시간표 (0.13.0): 매주 반복되는 수업·알바는 일정 대신 시간표로 (0.12까지는 '날짜 여러 개짜리 반복 일정'이었다)
+    # 시간표: 매주 반복되는 수업·알바는 일정 대신 시간표로
     first = today.replace(day=1)
     period_start = first - timedelta(days=60)
     period_end = (first + timedelta(days=62)).replace(day=1) - timedelta(days=1)
@@ -88,16 +88,16 @@ def seed_demo(app, today=None):
 
     item("회로이론2 기말고사", "수업", [today + timedelta(days=33)], "13:00", "15:00", dday=True)
 
-    # 메모장 — 할 일 (날짜 없는 일정. 0.8까지의 '기한 미정')
+    # 메모장 — 나중에 (날짜 없는 일정)
     item("읽고 싶은 책 정리", "개인", [])
     item("노트북 배터리 교체 알아보기", None, [])
     item("교수님께 면담 메일 보내기", "수업", [], memo="학부연구생 관련")
     done = item("자취방 관리비 이체", None, [])
     client.put(f"/api/items/{done['id']}/done", json={"done": True})   # 완료한 할 일
-    # 급한 할 일 (0.13.0): 첫 화면 '오늘 챙길 것' 줄에 ⚡로
+    # 급한 할 일: 첫 화면 '오늘 챙길 것' 줄에 ⚡로
     post("/api/items", {"title": "장학금 서류 제출", "dates": [], "urgent": True})
 
-    # 루틴 (8차): 이모지 + 이름. 루틴 기록은 일정과 따로 저장된다
+    # 루틴: 이모지 + 이름. 루틴 기록은 일정과 따로 저장된다
     #   → 하루 화면의 '루틴' 구역, 맨 아래 버튼의 '어제'·'2일 전', 월간·주간 화면의 '🏃 운동'
     routine = {
         name: post("/api/routines", {"name": name, "emoji": emoji})["id"]
@@ -114,37 +114,37 @@ def seed_demo(app, today=None):
     log("독서", today - timedelta(days=2), "22:00", "22:40", "30쪽")
     log("독서", today, "23:00", memo="자기 전 20쪽")
     log("영어 단어", today, memo="30개")
-    # 올해 들어 꾸준히 한 운동 (0.11.0: '운동 100번' 올해 목표가 이 기록 수로 채워진다)
+    # 올해 들어 꾸준히 한 운동 ('운동 100번' 올해 목표가 이 기록 수로 채워진다)
     back = 6
     while (today - timedelta(days=back)).year == today.year:
         log("운동", today - timedelta(days=back), "07:00", "07:40")
         back += 5
 
-    # 메모장 (7차): 첫 메모가 메인 → 배너 글귀가 달력 위에 보인다
+    # 메모장: 첫 노트가 메인 → 배너 글귀가 달력 위에 보인다
     post("/api/notes", {
         "title": "힘들 때 읽을 것",
         "banner": "오늘 걷는 한 걸음이 내일의 나를 만든다",
         "body": "완벽하지 않아도 괜찮아. 어제보다 조금만 나아가면 돼.\n지칠 땐 10분 산책하고 다시 시작하기.",
     })
     post("/api/notes", {"title": "잊지 말 것", "body": "부모님께 주 1회 전화\n잠은 7시간 이상\n물 자주 마시기"})
-    # 그때그때 적은 한 줄 메모 (0.9.0: 메모장 맨 위 칸이나 빠른 입력의 '- '로)
+    # 그때그때 적은 한 줄 메모 (메모장 맨 위 칸이나 빠른 입력의 '- '로)
     post("/api/notes", {"body": "블로그 주제: 파이프라인 해저드를 그림으로 정리해 보기"})
     post("/api/notes", {"body": "MT 챙길 것 — 보조배터리, 담요, 상비약"})
-    # 마크다운 메모 (0.10.0): 보기 화면에서 체크리스트를 바로 누를 수 있다
+    # 마크다운 메모: 보기 화면에서 체크리스트를 바로 누를 수 있다
     post("/api/notes", {
         "title": "이번 주 공부",
         "body": "## 시험 범위\n- [x] 선형대수 1~3장\n- [ ] 회로이론2 4장 **페이저**\n- [ ] 컴퓨터구조 파이프라인 정리\n\n"
                 "> 하루에 한 과목씩\n\n참고: [강의자료](https://example.com)",
     })
 
-    # 메모장 — 목표 (0.9.0): 기한이 있으면 달력 위 D-day 띠에 🎯로 보인다
+    # 메모장 — 목표: 기한이 있으면 달력 위 D-day 띠에 🎯로 보인다
     month_end = (first + timedelta(days=62)).replace(day=1) - timedelta(days=1)  # 다음 달 말일
     pullup = post("/api/goals", {"title": "풀업 15개", "due": month_end.isoformat(), "memo": "지금 8개 → 주 3회 연습"})
     post("/api/goals", {"title": "토익 900점", "memo": "매일 단어 30개"})
     reached = post("/api/goals", {"title": "이번 학기 지각 0번"})
     client.put(f"/api/goals/{reached['id']}", json={"done": True})   # 이룬 목표
 
-    # 인생 목표 → 올해 목표 → 기한 목표 (0.11.0)
+    # 인생 목표 → 올해 목표 → 기한 목표
     #   올해 목표의 진행 방식 셋: 루틴 연결(운동 기록 수를 알아서 셈) / 숫자(+1 버튼) / 체크
     body = post("/api/goals", {"kind": "life", "title": "건강한 몸과 마음", "memo": "오래 달릴 수 있는 사람"})
     craft = post("/api/goals", {"kind": "life", "title": "좋아하는 일을 잘하는 사람"})
@@ -161,7 +161,7 @@ def seed_demo(app, today=None):
 
     seed_v013(client, post, today, cat)
 
-    # 일기 (0.14.0): 가끔 쓴 날만 — 쓴 날은 달력에 작은 점
+    # 일기: 가끔 쓴 날만 — 쓴 날은 달력에 작은 점
     for days_ago, mood, body in (
         (1, "😊", ("텀프로젝트 시간표 화면을 처음 써 봤다. 매주 수업을 일정으로 안 넣어도 되니 달력이 깔끔하다.\n"
                    "내일은 회로이론 4장 연습문제부터.")),
@@ -170,13 +170,13 @@ def seed_demo(app, today=None):
     ):
         client.put(f"/api/diaries/{(today - timedelta(days=days_ago)).isoformat()}", json={"mood": mood, "body": body})
 
-    # 달력 꾸미기 (0.11.0): 날짜 스티커
+    # 달력 꾸미기: 날짜 스티커
     client.put(f"/api/days/{(today + timedelta(days=2)).isoformat()}/mark", json={"sticker": "🎂"})
     client.put(f"/api/days/{(today + timedelta(days=9)).isoformat()}/mark", json={"sticker": "✈️"})
 
 
 def seed_v013(client, post, today, cat):
-    """0.13.0: 습관, 기념일, 프로젝트"""
+    """습관, 기념일, 프로젝트"""
     # 습관: 물은 며칠째 채우는 중(🔥), 스트레칭은 아직, 영양제는 오늘 끝
     habits = {name: post("/api/habits", {"name": name, "emoji": emoji, "target": target})
               for name, emoji, target in (("물", "💧", 8), ("스트레칭", "🧘", 1), ("영양제", "💊", 1))}
@@ -205,7 +205,7 @@ def seed_v013(client, post, today, cat):
     entrance = today + timedelta(days=20)
     post("/api/anniversaries", {"title": "입학", "emoji": "🎓", "kind": "yearly", "date": entrance.replace(year=today.year - 2).isoformat(), "dday_days": 0})
 
-    # 메모장의 '나' (0.14.2): 기본 칸에 예시를 조금
+    # 메모장의 '나': 기본 칸에 예시를 조금
     about = {s["title"]: s for s in client.get("/api/about").get_json()}
     fill = {
         "기본 정보": [{"label": "이름", "value": "김시연"}, {"label": "생일", "value": "3월 14일"}, {"label": "사는 곳", "value": "서울 노원구"},
@@ -221,7 +221,7 @@ def seed_v013(client, post, today, cat):
         if title in about:
             client.put(f"/api/about/{about[title]['id']}", json={"data": data})
 
-    # 메모장의 '살 것' (0.14.2)
+    # 메모장의 '살 것'
     post("/api/wishlist", {"title": "러닝화", "price": 139000, "when": "12월", "starred": True})
     post("/api/wishlist", {"title": "무선 이어폰", "price": 259000, "when": "세일하면", "url": "https://example.com/earbuds"})
     post("/api/wishlist", {"title": "전공책 (회로이론)", "price": 38000})

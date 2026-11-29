@@ -7,10 +7,10 @@
 - 비밀번호는 그대로 저장하지 않고 '해시'(되돌릴 수 없게 바꾼 값)로만 instance/auth.json에 저장한다.
 - 로그인하면 기기마다 1년 동안 유지된다 (쿠키 세션).
 - 비밀번호를 연달아 틀리면 잠시 로그인을 막는다 (무작위 대입 공격 방지).
-- 0.12.0: 패스키(Face ID·지문)로도 로그인할 수 있고, 기기마다 '열 때마다 생체 인증'을 켤 수 있다 (passkeys.py).
+- 패스키(Face ID·지문)로도 로그인할 수 있고, 기기마다 '열 때마다 생체 인증'을 켤 수 있다 (passkeys.py).
   잠금을 켠 기기는 몇 분 넘게 안 쓰다가 다시 열면 /unlock 화면이 뜬다.
-- 0.12.0: 공유 링크(/v/), 캘린더 구독(/ical/), 위젯(/w/)은 비밀번호 대신 주소 안의 토큰으로 연다 (links.py).
-- 0.13.0: 캘린더만 잠그기 (lock.py) — '지금 잠그기', 자동 잠금 시간, PIN으로 열기, 공용 PC 모드.
+- 공유 링크(/v/), 캘린더 구독(/ical/), 위젯(/w/)은 비밀번호 대신 주소 안의 토큰으로 연다 (links.py).
+- 캘린더만 잠그기 (lock.py) — '지금 잠그기', 자동 잠금 시간, PIN으로 열기, 공용 PC 모드.
   잠긴 화면(/unlock)에서는 PIN · 패스키 · 비밀번호 중 하나로 연다.
 
 동작 방식:
@@ -53,7 +53,7 @@ def _auth_file(data_dir):
 
 
 def load_auth(data_dir):
-    """auth.json 전체 {password_hash, pin_hash(0.13.0)}"""
+    """auth.json 전체 {password_hash, pin_hash}"""
     try:
         with open(_auth_file(data_dir), encoding="utf-8") as f:
             data = json.load(f)
@@ -75,7 +75,7 @@ def load_password_hash(data_dir):
 def save_password(data_dir, password):
     if len(password) < MIN_PASSWORD_LENGTH:
         raise ValueError(f"비밀번호는 {MIN_PASSWORD_LENGTH}자 이상이어야 해요.")
-    data = load_auth(data_dir)   # 잠금 PIN(0.13.0)은 그대로 둔다
+    data = load_auth(data_dir)   # 잠금 PIN은 그대로 둔다
     data["password_hash"] = generate_password_hash(password)
     save_auth(data_dir, data)
 
@@ -159,7 +159,7 @@ def require_login():
         return redirect(url_for("auth.login"))
     if path.startswith(("/api/", "/auth/")):
         return jsonify(error="로그인이 필요해요."), 401
-    # 보던 화면 주소(/?week=…)로 들어왔으면 로그인한 뒤 그 화면으로 돌아가게 기억해 둔다 (0.10.0)
+    # 보던 화면 주소(/?week=…)로 들어왔으면 로그인한 뒤 그 화면으로 돌아가게 기억해 둔다
     if path == "/" and request.query_string:
         return redirect(url_for("auth.login", next=request.full_path))
     return redirect(url_for("auth.login"))
@@ -225,7 +225,7 @@ def login():
 @bp.route("/unlock", methods=["GET", "POST"])
 def unlock():
     """
-    잠긴 화면: PIN(0.13.0), 패스키(Face ID·지문), 비밀번호 중 하나로 연다. 잠금 설정은 그대로 둔다.
+    잠긴 화면: PIN, 패스키(Face ID·지문), 비밀번호 중 하나로 연다. 잠금 설정은 그대로 둔다.
     PIN을 여러 번(lock.MAX_PIN_FAILS) 틀리면 이 기기에서는 비밀번호나 패스키로만 열린다.
     """
     import lock

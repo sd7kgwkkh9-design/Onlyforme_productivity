@@ -232,7 +232,7 @@ def test_top_bar_has_care_diary_search_and_removed_features_are_gone(client):
     assert "'백업 · 되살리기…'" in settings and "openThemePicker" in settings
     main = js("main.js")
     assert "'루틴'" in main and "'습관'" in main and "'기념일'" in main and "e.code === 'Slash'" in main
-    assert "형광펜" not in js("decor.js").split("0.14.0에서 뺐다")[1]
+    assert "형광펜" not in js("decor.js")
     assert client.get("/api/stats?start=2026-11-01&end=2026-11-08").status_code == 404
 
 

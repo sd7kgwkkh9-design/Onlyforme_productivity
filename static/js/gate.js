@@ -1,4 +1,4 @@
-// 로그인·잠금 화면의 '패스키로 들어가기' 버튼 (0.12.0)
+// 로그인·잠금 화면의 '패스키로 들어가기' 버튼
 //
 // <body data-mode="login|unlock" data-next="…"> 로그인 화면이면 로그인, 잠금 화면이면 잠금 열기.
 // 패스키를 못 쓰는 브라우저면 버튼을 숨기고 비밀번호만 보인다.
@@ -38,6 +38,6 @@ if (button && passkeySupported()) {
   document.querySelector('.gate-or')?.removeAttribute('hidden');
   button.addEventListener('click', go);
   // 잠금 화면: 바로 Face ID를 띄워 본다 (브라우저가 '버튼을 눌러야 한다'고 막으면 버튼으로)
-  // 0.13.0: PIN을 정해 두었으면 PIN 칸이 먼저라서 띄우지 않는다 (회사 컴퓨터에서 Windows Hello 창이 갑자기 뜨지 않게)
+  // PIN을 정해 두었으면 PIN 칸이 먼저라서 띄우지 않는다 (회사 컴퓨터에서 Windows Hello 창이 갑자기 뜨지 않게)
   if (mode === 'unlock' && document.body.dataset.auto !== '0') go();
 }

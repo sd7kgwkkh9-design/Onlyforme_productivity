@@ -1,5 +1,5 @@
 """
-'나' — 메모장의 자기소개 탭 (0.14.2). api.py와 같은 /api 묶음(blueprint)에 붙는다.
+'나' — 메모장의 자기소개 탭. api.py와 같은 /api 묶음(blueprint)에 붙는다.
 
   GET    /api/about                칸 목록 (순서대로)
   POST   /api/about                칸 더하기 {title, kind}            kind: fields | lists | text

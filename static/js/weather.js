@@ -1,10 +1,10 @@
-// 날씨 (0.10.0) — 오픈소스 날씨 서비스 Open-Meteo (https://open-meteo.com)
+// 날씨 — 오픈소스 날씨 서비스 Open-Meteo (https://open-meteo.com)
 //
 // - 오늘부터 일주일의 날씨(아이콘·최고/최저 기온·비 올 확률)를 달력 칸과 하루 화면에 보여 준다.
 // - 위치는 서울로 고정 (위치 권한을 묻지 않는다). 바꾸려면 아래 PLACE만 고치면 된다.
 // - 브라우저가 Open-Meteo에 직접 물어본다 → 우리 서버는 하는 일이 없다. API 키도 필요 없다(비상업 무료).
 // - 받은 결과는 이 기기에 3시간 동안 기억해 두고 다시 묻지 않는다.
-// - 0.11.0: 시간별 예보도 함께 받는다 → 일정 시간의 날씨(하루 화면의 일정 옆, 비 올 확률이 높은 일정의 ☂),
+// - 시간별 예보도 함께 받는다 → 일정 시간의 날씨(하루 화면의 일정 옆, 비 올 확률이 높은 일정의 ☂),
 //   오늘 비 소식(달력 위 띠), 월간 칸의 강수확률.
 // - 인터넷이 안 되거나 못 받아 오면 아무것도 표시하지 않는다 (날씨는 '있으면 좋은' 정보라서).
 // - 날씨 데이터 라이선스: CC BY 4.0 — 출처(Open-Meteo.com)를 화면과 README에 표시한다.
@@ -12,7 +12,7 @@
 import { el } from './utils.js';
 
 export const PLACE = { name: '서울', latitude: 37.5665, longitude: 126.978 };
-const CACHE_KEY = 'my-calendar:weather-v2'; // v2: 시간별 예보 포함 (0.11.0)
+const CACHE_KEY = 'my-calendar:weather-v2'; // v2: 시간별 예보 포함
 const RAINY = 50;   // 이 확률(%) 이상이면 '비 소식'으로 본다
 const MAX_AGE_MS = 3 * 60 * 60 * 1000;
 const DAYS = 7;
@@ -120,7 +120,7 @@ export function weatherBadge(date) {
   );
 }
 
-// ---------------------------------------------------------------- 시간별 (0.11.0)
+// ---------------------------------------------------------------- 시간별
 /** 그 날짜 그 시각('HH:MM')의 날씨 { code, temp, rain } (없으면 null) */
 export function weatherAt(date, time) {
   const slot = weatherOf(date)?.hours?.[Number(String(time || '').slice(0, 2))];

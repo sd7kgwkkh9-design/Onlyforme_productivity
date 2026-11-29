@@ -2,11 +2,10 @@
 //
 // - 화면 모드·테마·배경 사진·글꼴·글자 크기는 기기(브라우저)마다 따로 저장된다. 폰은 다크+주아+작게, 맥은 라이트+Pretendard+보통처럼 쓸 수 있다.
 // - 실제 색·글꼴·크기는 style.css가 바꾼다. 여기서는 <html data-theme data-palette data-bg data-font data-fs>만 바꾼다.
-// - 테마(0.14.0, themes.js): VS Code 같은 에디터 테마. 밝을 때·어두울 때 테마를 따로 고른다.
-//   0.11.0의 '색 테마'(포인트 색 6가지 + 나만의 색)와 '이번 주 한 걸음' 카드, 0.13.0에 여기 있던 습관·기념일은 0.14.0에서 뺐다
-//   (습관·기념일은 상단의 '챙기기'로 옮김. '설정은 설정만').
-// - 배경 사진(0.11.0): 고른 사진을 작게 줄여서 이 기기에만 저장하고(서버로 보내지 않는다), 달력 뒤에 은은하게 깐다.
-// - 글자 크기(0.10.0): '보통'(지금 크기)이 기본이자 가장 크고, 작은 쪽으로만 5단계. 글씨와 함께 여백·간격도 같이 줄어서
+// - 테마(themes.js): VS Code 같은 에디터 테마. 밝을 때·어두울 때 테마를 따로 고른다.
+// - 습관·기념일 같은 기능은 여기 두지 않는다 (상단의 '챙기기'). 설정에는 설정만.
+// - 배경 사진: 고른 사진을 작게 줄여서 이 기기에만 저장하고(서버로 보내지 않는다), 달력 뒤에 은은하게 깐다.
+// - 글자 크기: '보통'(지금 크기)이 기본이자 가장 크고, 작은 쪽으로만 5단계. 글씨와 함께 여백·간격도 같이 줄어서
 //   한 화면에 더 많이 보인다 (style.css의 calc(… * var(--fs))). 버튼처럼 누르는 칸의 높이는 그대로 둔다.
 // - 화면이 처음 그려지기 전에 적용하는 코드는 templates/_head.html에 따로 있다 (번쩍임 방지).
 
@@ -30,7 +29,6 @@ const THEMES = [
 const VEILS = [['soft', '은은하게'], ['mid', '보통'], ['strong', '진하게']];
 
 // 글꼴: [키, 메뉴 이름, CSS font-family]. Pretendard 외에는 고를 때 그 글꼴 파일만 불러온다.
-// 0.15.1: 명조·손글씨·밋밋한 고딕 7개를 빼고, 요즘 앱 느낌의 고딕 3개 + 둥근 글꼴 + 주아의 형제(도현)로 바꿨다
 const FONTS = [
   ['pretendard', 'Pretendard (기본)', "'Pretendard Variable'"],
   ['suit', 'SUIT', "'SUIT Variable'"],
@@ -83,8 +81,8 @@ function isDark() {
 function applyTheme() {
   if (theme === 'auto') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = theme;
-  applyPalette(isDark()); // 0.14.0: 밝을 때·어두울 때 고른 테마
-  requestAnimationFrame(syncBarColor); // 0.15.0: 그려진 색을 읽는 일은 다음 프레임에 (첫 화면 그리기를 붙잡지 않게)
+  applyPalette(isDark()); // 밝을 때·어두울 때 고른 테마
+  requestAnimationFrame(syncBarColor); // 그려진 색을 읽는 일은 다음 프레임에 (첫 화면 그리기를 붙잡지 않게)
 }
 
 // 휴대폰 상태 표시줄 색을 지금 바탕색(--paper)에 맞춘다. 테마에 따라 바탕색이 달라지므로 그려진 색을 읽어 온다.
@@ -215,7 +213,7 @@ function renderMenu(loginEnabled, appName, version) {
     el('p', { class: 'menu-label', id: 'menu-label-theme' }, '화면 테마'),
     el('div', { role: 'group', 'aria-labelledby': 'menu-label-theme' },
       THEMES.map(([v, label]) => choice('themeChoice', v, label, theme, pickTheme))),
-    // 테마 (0.14.0): 밝을 때·어두울 때 테마를 고르는 창 (themes.js)
+    // 테마: 밝을 때·어두울 때 테마를 고르는 창 (themes.js)
     el('button', { type: 'button', role: 'menuitem', class: 'menu-choice menu-theme', onclick: openThemes },
       '🎨 테마…', el('span', { class: 'menu-theme-now' }, themeSummary())),
     // 배경 사진
@@ -245,7 +243,7 @@ function renderMenu(loginEnabled, appName, version) {
         title: `${label} (${v}%)`,
         onclick: () => pickSize(v),
       }, el('span', { style: { 'font-size': `${(18 * Number(v)) / 100}px` } }, '가')))),
-    // 0.12.0: 밖에서 보기(공유 링크·캘린더 구독·홈 화면 위젯), 패스키 / 0.13.0: 캘린더만 잠그기
+    // 밖에서 보기(공유 링크·캘린더 구독·홈 화면 위젯), 패스키, 캘린더만 잠그기
     el('p', { class: 'menu-label' }, '연결 · 잠금'),
     hooks.onOpenLinks
       ? el('button', { type: 'button', role: 'menuitem', class: 'menu-choice', onclick: () => { menu.hidePopover?.(); hooks.onOpenLinks('share'); } }, '공유 링크 · 캘린더 구독 · 위젯…')
@@ -254,17 +252,17 @@ function renderMenu(loginEnabled, appName, version) {
       ? el('button', { type: 'button', role: 'menuitem', class: 'menu-choice', onclick: () => { menu.hidePopover?.(); hooks.onOpenSecurity(); } },
           '잠금 · 패스키…', hooks.bioLock ? el('span', { class: 'menu-size-name' }, '자동 잠금 켬') : null)
       : null,
-    // 컴퓨터에서는 위의 🔒 버튼이 있으니 휴대폰(위 버튼이 숨는 좁은 화면)에서만 보인다 (0.14.2, style.css)
+    // 컴퓨터에서는 위의 🔒 버튼이 있으니 휴대폰(위 버튼이 숨는 좁은 화면)에서만 보인다 (style.css)
     loginEnabled && hooks.onLockNow
       ? el('button', { type: 'button', role: 'menuitem', class: 'menu-choice menu-lock-now', onclick: () => { menu.hidePopover?.(); hooks.onLockNow(); } },
           '🔒 지금 잠그기', el('span', { class: 'menu-size-name' }, 'L'))
       : null,
-    // 0.14.0: 내 데이터 내려받기·되살리기 (backup.js)
+    // 내 데이터 내려받기·되살리기 (backup.js)
     hooks.onOpenBackup ? el('p', { class: 'menu-label' }, '내 데이터') : null,
     hooks.onOpenBackup
       ? el('button', { type: 'button', role: 'menuitem', class: 'menu-choice', onclick: () => { menu.hidePopover?.(); hooks.onOpenBackup(); } }, '백업 · 되살리기…')
       : null,
-    // 0.15.0: 단축키 목록 (shortcuts.js). 키보드가 없는 휴대폰에서는 숨긴다 (style.css)
+    // 단축키 목록 (shortcuts.js). 키보드가 없는 휴대폰에서는 숨긴다 (style.css)
     hooks.onOpenShortcuts
       ? el('button', { type: 'button', role: 'menuitem', class: 'menu-choice menu-shortcuts', onclick: () => { menu.hidePopover?.(); hooks.onOpenShortcuts(); } },
           '⌨ 단축키…', el('span', { class: 'menu-size-name' }, '?'))
@@ -370,11 +368,11 @@ export function initSettings({
   size = read(SIZE_KEY, SIZES.map(([v]) => v), '100');
   applyTheme();
   applyBackground(readBackground());
-  // 0.14.0: 없앤 기능의 저장값 정리 (색 테마·나만의 색, 이번 주 한 걸음 카드)
+  // 없앤 기능의 저장값 정리 (색 테마·나만의 색, 이번 주 한 걸음 카드)
   for (const key of ['my-calendar:color', 'my-calendar:color-custom', 'my-calendar:weekly-card', 'my-calendar:weekly-seen']) {
     try { localStorage.removeItem(key); } catch { /* 무시 */ }
   }
-  save(FONT_KEY, font, 'pretendard'); // 0.15.1에서 뺀 글꼴을 고른 기기는 기본(Pretendard)으로 돌아간다
+  save(FONT_KEY, font, 'pretendard'); // 목록에 없는 글꼴(없앤 글꼴)이 저장돼 있으면 지운다
   applyFont();
   if (size !== '100') document.documentElement.dataset.fs = size; // _head.html이 이미 적용했지만 혹시 몰라서
 

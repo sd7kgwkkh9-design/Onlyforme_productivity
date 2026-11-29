@@ -5,18 +5,18 @@
     "금요일까지 레포트 !"         → 이번 금요일, D-day 표시, 제목 '레포트'
     "다음 주 월요일 9시 반 회의"  → 다음 주 월요일, 09:30, 제목 '회의'
     "언젠가 책 정리"              → 할 일(날짜 없음), 제목 '책 정리'
-    "매주 월수 9시 컴구 ~12/15"   → 오늘부터 12/15까지의 월·수 전부 (반복 일정, 0.9.0)
-    "- 블로그 주제: 해저드"       → 메모장의 메모 (0.9.0)
-    "* 12월까지 풀업 15개"        → 메모장의 목표, 기한 12/31 (0.9.0)
-    "! 서류 내기"                 → 급한 할 일 ⚡ (0.13.0, 첫 화면 '오늘 챙길 것'에 보인다)
-    "# 텀프로젝트 ~12/6"          → 프로젝트, 기간 오늘~12/6 (0.13.0, '1월 중'·'겨울방학'처럼 대략도 된다 — periods.py)
-    "회의 자료 정리 @텀프로젝트"   → 그 프로젝트의 세부 할 일 (0.13.0)
+    "매주 월수 9시 컴구 ~12/15"   → 오늘부터 12/15까지의 월·수 전부 (반복 일정)
+    "- 블로그 주제: 해저드"       → 메모장의 메모
+    "* 12월까지 풀업 15개"        → 메모장의 목표, 기한 12/31
+    "! 서류 내기"                 → 급한 할 일 ⚡ (첫 화면 '오늘 챙길 것'에 보인다)
+    "# 텀프로젝트 ~12/6"          → 프로젝트, 기간 오늘~12/6 ('1월 중'·'겨울방학'처럼 대략도 된다 — periods.py)
+    "회의 자료 정리 @텀프로젝트"   → 그 프로젝트의 세부 할 일
 
 규칙 (빠른 입력 창의 도움말, README에도 같은 내용)
   날짜   오늘·내일·모레·글피·어제, 3일 뒤, 2주 후, (이번 주 / 다음 주) 금요일,
          11/20, 11월 20일, 2026-11-20, 20일, 기간 11/20~11/22, 여러 개 쓰면 여러 날짜
-         → 날짜를 안 쓰면 할 일(메모장, 0.8까지의 '기한 미정') — '언젠가'라고 써도 같다
-  반복   매주 월수, 격주 화, 매일, 매주 평일/주말, 화요일마다 (0.9.0)
+         → 날짜를 안 쓰면 메모장의 '나중에' — '언젠가'라고 써도 같다
+  반복   매주 월수, 격주 화, 매일, 매주 평일/주말, 화요일마다
          시작은 쓴 날짜(11/10부터) 또는 오늘, 끝은 ~12/15 / 12/15까지 / 기간 11/10~12/15
          끝을 안 쓰면 시작 날짜가 있는 달의 말일까지만 넣는다
   시간   3시, 3시 반, 3시 30분, 15:30, 오전·오후·아침·저녁·밤·새벽, 정오
@@ -27,7 +27,6 @@
   종류   맨 앞에  -  노트   *  목표 (기한: 12월까지, 이번 달 안에, 12/20까지 …)   [ ]  할 일
          !  급한 할 일 (날짜를 쓰면 D-day 일정)   #  프로젝트(뒤에 한 칸 띄우기: '# 이름 기간')
   프로젝트  @이름 → 그 프로젝트에 묶기 (이름 앞부분만 써도 된다)
-  (0.13.0부터 '메모장'는 '메모장', 그 안의 '메모'는 '노트')
 
 해석은 '찾은 부분을 지워 나가는' 방식이다.
 카테고리·D-day → 반복 → 날짜 → 시간 순서로 찾고, 찾은 글자는 같은 길이의 공백으로 덮는다
@@ -95,7 +94,7 @@ TAG_RE = re.compile(r"(?<!\S)#(?P<tag>[^\s#]+)")
 DDAY_RE = re.compile(r"(?<!\S)(?:!|D-?day|디데이)(?!\S)", re.IGNORECASE)
 UNDATED_RE = re.compile(r"(?<!\S)(?:언젠가|기한\s*미정|날짜\s*미정)(?!\S)")
 
-# ---- 반복 (0.9.0): 매주 월수 / 격주 화 / 매일 / 매주 평일 / 화요일마다
+# ---- 반복: 매주 월수 / 격주 화 / 매일 / 매주 평일 / 화요일마다
 # 요일 글자는 바로 뒤가 요일·구분 기호·숫자·끝일 때만 요일로 본다 → '매주 화 수업'의 '수'(수업)는 요일이 아니다
 _WD_LIST = r"(?:[월화수목금토일](?:요일)?(?=[월화수목금토일\s,·/]|마다|$|[^가-힣])[\s,·/]*)+"
 REPEAT_RE = re.compile(
@@ -108,11 +107,11 @@ REPEAT_RE = re.compile(
 )
 MAX_REPEAT_DAYS = 366
 
-# ---- 종류 (0.9.0): 맨 앞의 기호로 메모·목표·할 일을 고른다
+# ---- 종류: 맨 앞의 기호로 메모·목표·할 일을 고른다
 PREFIX_RE = re.compile(
     r"^\s*(?:(?P<memo>-)(?=\s|$)|(?P<goal>\*)(?=\s|$)|(?P<todo>\[\s*\])|(?P<urgent>!)(?=\s*\S)|(?P<project>#)(?=\s))"
 )
-# ---- 프로젝트에 묶기 (0.13.0): @텀프로젝트
+# ---- 프로젝트에 묶기: @텀프로젝트
 PROJECT_TAG_RE = re.compile(r"(?<!\S)@(?P<proj>[^\s@]+)")
 
 # ---- 목표의 기한: '12월까지', '이번 달 안에', '올해 안에' → 그 달(해)의 마지막 날
@@ -337,7 +336,7 @@ def _match_category(tag, categories):
     return starts[0] if len(starts) == 1 else None
 
 
-# ---------------------------------------------------------------- 반복 (0.9.0)
+# ---------------------------------------------------------------- 반복
 def _month_end(d):
     return d.replace(day=monthrange(d.year, d.month)[1])
 
@@ -423,7 +422,7 @@ def _apply_repeat(rule, t, today, warnings):
     return [d.isoformat() for d in days], info
 
 
-# ---------------------------------------------------------------- 목표의 기한 (0.9.0)
+# ---------------------------------------------------------------- 목표의 기한
 def _goal_due(t, today, warnings):
     """목표: 쓴 날짜 중 가장 늦은 날, 또는 '12월까지'·'이번 달 안에' 같은 말 → 그 달의 마지막 날"""
     dates = _find_dates(t, today, warnings)
@@ -464,9 +463,9 @@ def _result(t, warnings, kind, title, **extra):
         "dday": False,
         "repeat": None,          # 반복이면 {interval, daily, weekdays, start, end, end_default, count}
         "due": None,             # 목표의 기한
-        "urgent": False,         # 급한 할 일 (0.13.0)
-        "project": None,         # @이름으로 묶은 프로젝트 {id, title, color} (0.13.0)
-        "period": None,          # 프로젝트의 기간 {start, end, label} (0.13.0, kind='project')
+        "urgent": False,         # 급한 할 일
+        "project": None,         # @이름으로 묶은 프로젝트 {id, title, color}
+        "period": None,          # 프로젝트의 기간 {start, end, label} (kind='project')
         "spans": sorted(t.spans, key=lambda s: s["start"]),
         "warnings": warnings,
     }
@@ -488,15 +487,15 @@ def parse(text, today, categories=(), routines=(), projects=()):
                 — 인터넷 서버는 보통 영국 시간(UTC)이라 한국과 날짜가 다를 수 있기 때문.
     categories  [{'id', 'name', 'color'}]   #태그를 찾을 대상
     routines    [{'id', 'name', 'emoji'}]   제목이 루틴 이름과 같으면 루틴 기록으로
-    projects    [{'id', 'title', 'color'}]  @이름을 찾을 대상 (0.13.0)
+    projects    [{'id', 'title', 'color'}]  @이름을 찾을 대상
     """
-    import periods  # 프로젝트의 기간 읽기 (0.13.0)
+    import periods  # 프로젝트의 기간 읽기
 
     text = (text or "").strip()
     t = _Text(text)
     warnings = []
 
-    # 0) 맨 앞 기호: - 노트, * 목표, [ ] 할 일 (0.9.0), ! 급한 할 일, # 프로젝트 (0.13.0)
+    # 0) 맨 앞 기호: - 노트, * 목표, [ ] 할 일, ! 급한 할 일, # 프로젝트
     prefix = None
     m = PREFIX_RE.match(t.work)
     if m:
@@ -518,7 +517,7 @@ def parse(text, today, categories=(), routines=(), projects=()):
             period = None
         return _result(t, warnings, "project", _clean_title(title), period=period)
 
-    # @프로젝트 (0.13.0) — 카테고리처럼 제목에서 지우고 그 프로젝트에 묶는다
+    # @프로젝트 — 카테고리처럼 제목에서 지우고 그 프로젝트에 묶는다
     project = None
     for m in PROJECT_TAG_RE.finditer(t.work):
         if project is None:
@@ -579,7 +578,7 @@ def parse(text, today, categories=(), routines=(), projects=()):
         category, unknown_tag, dday, undated = None, None, False, False
         kind = "routine"
     else:
-        undated = not dates and not rule  # 날짜를 안 쓰면 할 일 (8차)
+        undated = not dates and not rule  # 날짜를 안 쓰면 '나중에'
         if dday and undated:
             warnings.append("날짜 없이 '나중에'로 넣으면 D-day가 보이지 않아요.")
         kind = "schedule" if dates or rule else "todo"

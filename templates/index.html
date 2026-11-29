@@ -9,7 +9,7 @@
       + 모듈을 처음부터 한꺼번에 받기 시작 (modulepreload — main.js를 다 읽은 뒤에야 다음 파일을 아는 '줄줄이 받기'를 막는다) #}
   {% set modules = module_map() %}
   <script type="importmap">{"imports": {{ modules|tojson }}}</script>
-  {#- 0.12.1: 누를 때만 쓰는 모듈(공유·구독·위젯, 패스키, 습관·기념일 창, 검색, 백업)과 다른 화면 전용 모듈은 미리 받지 않는다 #}
+  {#- 누를 때만 쓰는 모듈(공유·구독·위젯, 패스키, 습관·기념일 창, 검색, 백업)과 다른 화면 전용 모듈은 미리 받지 않는다 #}
   {% set later = ['links.js', 'security.js', 'webauthn.js', 'habits.js', 'annivs.js', 'search.js', 'backup.js', 'shortcuts.js', 'aboutme.js', 'wishlist.js', 'gate.js', 'shared.js', 'repeats.js'] %}
   {% for key, url in modules.items() if key.rsplit('/', 1)[-1] not in later %}<link rel="modulepreload" href="{{ url }}">
   {% endfor %}
@@ -23,7 +23,7 @@
   {% endif %}
   <header class="topbar">
     <div class="nav">
-      <!-- 메모장 (0.13.0에서 이름을 바꿈): 화면 왼쪽에 열리는 노트·목표·할 일·프로젝트 (숫자 = 아직 안 한 할 일) -->
+      <!-- 메모장: 화면 왼쪽에 열리는 나중에·노트·나·목표·살 것·프로젝트 -->
       <button class="text-btn tool-btn" id="btn-notes" type="button" aria-controls="notes" aria-expanded="false" aria-label="메모장" title="메모장 (나중에·노트·나·목표·살 것·프로젝트)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l3 3v13H6zM9 10h6M9 14h6M9 18h3"/></svg>
         <span class="tool-label">메모장</span>
@@ -40,7 +40,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
       </button>
       <button class="text-btn" id="btn-today" type="button">오늘</button>
-      <!-- 일기 모아 보기 (0.14.0, '시간 돌아보기' 자리): 쓰는 곳은 하루 화면 아래 (diary.js) -->
+      <!-- 일기 모아 보기: 쓰는 곳은 하루 화면 아래 (diary.js) -->
       <button class="text-btn tool-btn" id="btn-diary" type="button" aria-label="일기 모아 보기" title="일기 모아 보기">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7.5h6M9 11h4"/></svg>
         <span class="tool-label">일기</span>
@@ -55,7 +55,7 @@
       <button class="icon-btn layout-btn" id="btn-week-layout" type="button"></button>
     </div>
     <div class="actions">
-      <!-- 검색 (0.14.0, 단축키 /): 일정·노트·할 일·목표·프로젝트·일기 (search.js) -->
+      <!-- 검색 (단축키 /): 일정·노트·할 일·목표·프로젝트·일기 (search.js) -->
       <button class="icon-btn settings-btn" id="btn-search" type="button" aria-label="검색 (/)" title="검색 (/)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4.2-4.2"/></svg>
       </button>
@@ -64,7 +64,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         <span class="tool-label">빠른 입력</span>
       </button>
-      <!-- 챙기기 (0.14.0, 0.14.2에 빠른 입력 오른쪽으로 옮김): 루틴 · 습관 · 기념일 — 반복해서 챙기는 것 (⚙ 설정에 있던 습관·기념일을 꺼냈다) -->
+      <!-- 챙기기: 루틴 · 습관 · 기념일 · 반복 — 반복해서 챙기는 것 -->
       <button class="text-btn tool-btn" id="btn-care" type="button" popovertarget="care-menu"
               aria-haspopup="menu" aria-expanded="false" aria-label="챙기기 (루틴·습관·기념일)" title="챙기기 (루틴·습관·기념일)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg>
@@ -73,16 +73,16 @@
       <div class="seg view-switch" role="group" aria-label="보기">
         <button class="seg-btn" id="btn-view-month" type="button" aria-pressed="true">월간</button>
         <button class="seg-btn" id="btn-view-week" type="button" aria-pressed="false">이번 주</button>
-        <!-- 시간표 (0.13.0): 학교·학원·알바처럼 매주 반복되는 틀 (timetable.js) -->
+        <!-- 시간표: 학교·학원·알바처럼 매주 반복되는 틀 (timetable.js) -->
         <button class="seg-btn" id="btn-view-timetable" type="button" aria-pressed="false">시간표</button>
       </div>
       <button class="text-btn" id="btn-categories" type="button">카테고리</button>
-      <!-- 공유·인쇄 (0.10.0): 고른 날짜·이 주 일정 보내기, 인쇄 / PDF로 저장 (share.js) -->
+      <!-- 공유·인쇄: 고른 날짜·이 주 일정 보내기, 인쇄 / PDF로 저장 (share.js) -->
       <button class="icon-btn settings-btn" id="btn-share" type="button" popovertarget="share-menu"
               aria-haspopup="menu" aria-expanded="false" aria-label="공유·인쇄" title="공유·인쇄">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>
       </button>
-      <!-- 캘린더만 잠그기 (0.13.0, 단축키 L): 비밀번호로 로그인하는 경우에만 보인다 (lock.py) -->
+      <!-- 캘린더만 잠그기 (단축키 L): 비밀번호로 로그인하는 경우에만 보인다 (lock.py) -->
       {% if login_enabled %}
       <button class="icon-btn settings-btn lock-btn" id="btn-lock" type="button" aria-label="지금 잠그기 (L)" title="지금 잠그기 (L)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM12 15v2"/></svg>
@@ -102,13 +102,13 @@
   <!-- 제목을 눌렀을 때 뜨는 빠른 이동 (내용은 jump.js가 그린다) -->
   <div class="jump-menu" id="jump-menu" popover role="dialog" aria-label="날짜로 이동"></div>
 
-  <!-- 달력 위 띠: 메인 노트의 배너 글귀 + 다가오는 D-day + (0.13.0) 오늘 챙길 것: 급한 할 일·습관·진행 중인 프로젝트
+  <!-- 달력 위 띠: 메인 노트의 배너 글귀 + 다가오는 D-day + 오늘 챙길 것: 급한 할 일·습관·진행 중인 프로젝트
        (내용은 strip.js가 그린다. 아무것도 없으면 숨김) -->
   <section class="top-strip" id="top-strip" aria-label="배너와 D-day" hidden></section>
 
   <div class="layout">
     <!-- 메모장 (notes.js): 넓은 화면은 달력 왼쪽 칸, 좁은 화면은 왼쪽에서 밀려 나오는 창
-         [전체 | 나중에 | 노트 | 나 | 목표 | 살 것 | 프로젝트] — 나중에 = 날짜를 정하지 않은 일정 (0.8까지의 '기한 미정', 0.15.2까지 '할 일') -->
+         [전체 | 나중에 | 노트 | 나 | 목표 | 살 것 | 프로젝트] — 나중에 = 날짜를 정하지 않은 일정 -->
     <aside class="notes" id="notes" aria-label="메모장" hidden>
       <header class="notes-head">
         <button class="icon-btn notes-back" type="button" aria-label="목록으로" hidden>
@@ -135,12 +135,11 @@
     <main class="calendar-wrap" id="calendar-wrap">
       <div id="calendar"></div>
       <section class="week" id="week" aria-label="주간 일정" hidden></section>
-      <!-- 시간표 화면 (0.13.0, timetable.js): 요일 × 시간 격자. 빈 곳을 누르거나 끌어서 칸 추가 -->
+      <!-- 시간표 화면 (timetable.js): 요일 × 시간 격자. 빈 곳을 누르거나 끌어서 칸 추가 -->
       <section class="tt" id="timetable" aria-label="시간표" hidden></section>
     </main>
 
-    <!-- 오른쪽 칸 (넓은 화면에서만 보임): 고른 날짜의 일정 — 처음엔 오늘. 추가·수정·순서 바꾸기도 여기서
-         (할 일은 0.9.0부터 왼쪽 메모장의 '할 일' 탭으로 옮겼다) -->
+    <!-- 오른쪽 칸 (넓은 화면에서만 보임): 고른 날짜의 일정 — 처음엔 오늘. 추가·수정·순서 바꾸기도 여기서 -->
     <aside class="pane" id="side-pane" aria-label="날짜 일정">
       <section class="pane-host" id="pane-day">
         <header class="sheet-head">
@@ -185,7 +184,7 @@
     <form class="quick-form" novalidate>
       <div class="quick-top">
         <h2 class="quick-heading" id="quick-heading">빠른 입력</h2>
-        <!-- 누르면 맨 앞에 기호를 넣었다 뺐다 한다 ( - 노트 / * 목표 / [] 할 일 / ! 급한 할 일 / # 프로젝트 ) — quick.js -->
+        <!-- 누르면 맨 앞에 기호를 넣었다 뺐다 한다 ( - 노트 / * 목표 / [] 나중에 / ! 급한 할 일 / # 프로젝트 ) — quick.js -->
         <div class="quick-kinds" role="group" aria-label="메모장에 넣기"></div>
       </div>
       <input class="input quick-input" type="text" maxlength="300" autocomplete="off" enterkeyhint="done"
@@ -233,7 +232,7 @@
     <div class="ask-buttons" id="ask-buttons"></div>
   </dialog>
 
-  <!-- 자리를 비우면 가리기 (0.13.0): 캘린더 창을 떠나면 흐리게 가린다. 누르면 다시 보인다 (main.js) -->
+  <!-- 자리를 비우면 가리기: 캘린더 창을 떠나면 흐리게 가린다. 누르면 다시 보인다 (main.js) -->
   <div class="privacy-veil" id="privacy-veil" hidden>
     <p><b>🙈 가려 두었어요</b><span>누르면 다시 보여요</span></p>
   </div>
@@ -254,7 +253,7 @@
   </script>
 
   {% if boot %}
-  <!-- 첫 화면에 필요한 내용 (0.12.1): 페이지를 받자마자 서버에 다시 묻지 않고 그린다 (api.js) -->
+  <!-- 첫 화면에 필요한 내용: 페이지를 받자마자 서버에 다시 묻지 않고 그린다 (api.js) -->
   <script type="application/json" id="boot">{{ boot|tojson }}</script>
   {% endif %}
   <!-- 오픈소스: FullCalendar v6.1.22 (MIT) — static/vendor/fullcalendar/LICENSE.md -->

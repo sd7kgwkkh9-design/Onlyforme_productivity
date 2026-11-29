@@ -1,5 +1,5 @@
 """
-내 데이터 백업 · 되살리기 (0.14.0) — ⚙ 설정 → '백업 · 되살리기…'. api.py와 같은 /api 묶음(blueprint)에 붙는다.
+내 데이터 백업 · 되살리기 — ⚙ 설정 → '백업 · 되살리기…'. api.py와 같은 /api 묶음(blueprint)에 붙는다.
 
 모든 데이터가 서버의 SQLite 파일 하나(instance/calendar.db)에만 있어서, 실수로 지우거나 서버에 문제가 생기면 되돌릴 방법이 없었다.
 그래서 내용 전부를 JSON 파일 하나로 내려받고, 그 파일로 통째로 되살릴 수 있게 했다. (서버를 옮길 때도 쓸 수 있다)
@@ -7,18 +7,18 @@
   GET  /api/backup                파일 내려받기: my-calendar-backup-YYYY-MM-DD.json
   POST /api/backup/restore        파일 내용(JSON)으로 지금 데이터를 통째로 바꾼다.
                                   바꾸기 전에 지금 데이터를 instance/backups/에 자동으로 한 벌 남겨 둔다 (최근 5개).
-  GET  /api/backup/auto           서버에 남아 있는 자동 백업 목록 + 마지막으로 내려받은 때 (0.15.2)
+  GET  /api/backup/auto           서버에 남아 있는 자동 백업 목록 + 마지막으로 내려받은 때
   GET  /api/backup/auto/<이름>    그 자동 백업 파일 내려받기
 
-자동 백업 (0.15.2): 그날 처음 캘린더를 쓸 때(성공한 /api 요청 뒤) 서버가 스스로 instance/backups/auto-YYYY-MM-DD.json을 만든다.
+자동 백업: 그날 처음 캘린더를 쓸 때(성공한 /api 요청 뒤) 서버가 스스로 instance/backups/auto-YYYY-MM-DD.json을 만든다.
   PythonAnywhere 무료 계정에는 '매일 몇 시에 실행' 같은 예약 작업을 마음대로 쓰기 어려워서, '그날 첫 사용'을 신호로 삼았다.
   최근 KEEP_DAILY개는 날마다, 그보다 오래된 것은 주마다 가장 늦은 것 하나씩 KEEP_WEEKLY주까지 남긴다 (대략 두 달 반).
   서버 일꾼이 여럿이어도 같은 날 파일은 하나만 생긴다 (O_EXCL: 이미 있으면 만들지 않는다).
 
-- 들어가는 것: 일정·할 일, 카테고리, 루틴·루틴 기록, 노트, 목표, 스티커, 습관, 시간표, 기념일, 프로젝트, 일기, 메모장의 '나'·'살 것'(0.14.2)
+- 들어가는 것: 일정·할 일, 카테고리, 루틴·루틴 기록, 노트, 목표, 스티커, 습관, 시간표, 기념일, 프로젝트, 일기, 메모장의 '나'·'살 것'
 - 들어가지 않는 것: 비밀번호·PIN(auth.json), 패스키, 공유 링크·구독 주소(links) — 열쇠 같은 것들이라 파일로 돌아다니면 안 된다.
 - 예전 버전에서 받은 파일도 되살릴 수 있다 (파일에 없는 칸은 기본값, 없는 표는 비운다 — '나'·'살 것'만은 지금 것을 그대로 둔다). 모르는 칸은 버린다.
-- 0.15.0까지 받은 파일의 시각은 서버 시간대로 적혀 있어서, 되살릴 때 한국 시간으로 옮긴다 (0.15.1)
+- 시각 표시("times": "kst")가 없는 옛 파일은 서버 시간대로 적혀 있어서, 되살릴 때 한국 시간으로 옮긴다
 """
 
 import json
@@ -67,7 +67,7 @@ def export_data(db):
         "format": FORMAT,
         "version": APP_VERSION,
         "exported_at": datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S"),
-        "times": "kst",   # 0.15.1부터: 안의 시각이 모두 한국 시간이라는 표시
+        "times": "kst",   # 안의 시각이 모두 한국 시간이라는 표시
         "tables": {t: [dict(r) for r in db.execute(f"SELECT * FROM {t}")] for t in TABLES},
     }
 
@@ -226,7 +226,7 @@ def restore_backup():
     db.execute("PRAGMA foreign_keys = OFF")   # 표를 통째로 바꾸는 동안만 (끝나고 한꺼번에 검사한다)
     try:
         db.execute("BEGIN")
-        # 0.14.2의 '나'·'살 것'은 예전 버전 파일에 없으면 지금 것을 그대로 둔다 (다른 표와 이어지지 않아서 섞여도 안전하다)
+        # '나'·'살 것'·'반복'은 옛 파일에 없으면 지금 것을 그대로 둔다 (다른 표와 이어지지 않아서 섞여도 안전하다)
         for name in reversed(TABLES):
             if name in tables or name not in KEEP_IF_MISSING:
                 db.execute(f"DELETE FROM {name}")
@@ -244,13 +244,13 @@ def restore_backup():
             "INSERT INTO categories (name, color, is_default) SELECT ?, ?, 1 WHERE NOT EXISTS (SELECT 1 FROM categories WHERE is_default = 1)",
             (DEFAULT_CATEGORY_NAME, DEFAULT_CATEGORY_COLOR),
         )
-        # 0.15.0까지 받은 파일은 시각이 서버 시간대(PythonAnywhere는 UTC)로 적혀 있다 → 이 서버가 예전 기록을 옮긴 만큼 똑같이 옮긴다
+        # 시각 표시가 없는 옛 파일은 서버 시간대(PythonAnywhere는 UTC)로 적혀 있다 → 이 서버가 예전 기록을 옮긴 만큼 똑같이 옮긴다
         if data.get("times") != "kst":
             shift_times(db, kst_shift(db), [t for t in TABLES if t in tables])
         broken = db.execute("PRAGMA foreign_key_check").fetchall()
         if broken:
             raise ApiError(f"백업 파일 안의 연결이 맞지 않아요. ({broken[0][0]}) 지금 데이터는 그대로예요.")
-        migrate(db)   # 예전 버전의 파일이면 지금 모양으로 (예: 0.14.0에서 뺀 형광펜 비우기)
+        migrate(db)   # 예전 버전의 파일이면 지금 모양으로 (예: 형광펜 색 비우기)
         db.commit()
     except ApiError:
         db.rollback()

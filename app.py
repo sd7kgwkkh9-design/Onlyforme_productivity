@@ -23,33 +23,33 @@ from zoneinfo import ZoneInfo
 from flask import Flask, g, render_template, request, session
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-import about  # noqa: F401  메모장의 '나' (0.14.2)
-import api_plans  # noqa: F401  습관·프로젝트·기념일 주소를 같은 /api 묶음에 등록 (0.13.0)
+import about  # noqa: F401  메모장의 '나'
+import api_plans  # noqa: F401  습관·프로젝트·기념일 주소를 같은 /api 묶음에 등록
 import api_tools  # 루틴·루틴 기록·메모장·D-day·빠른 입력 주소를 같은 /api 묶음에 등록
 import auth
-import backup  # noqa: F401  내 데이터 내려받기·되살리기 (0.14.0)
+import backup  # noqa: F401  내 데이터 내려받기·되살리기
 import db
 import demo
-import diary  # noqa: F401  일기 (0.14.0)
-import links  # 공유 링크·캘린더 구독·위젯 (0.12.0) — 관리 주소는 /api 묶음에, 공개 주소는 links.public에
-import lock  # 캘린더만 잠그기 (0.13.0)
+import diary  # noqa: F401  일기
+import links  # 공유 링크·캘린더 구독·위젯 — 관리 주소는 /api 묶음에, 공개 주소는 links.public에
+import lock  # 캘린더만 잠그기
 import passkeys
-import repeats  # noqa: F401  챙기기의 '반복하는 일' (0.15.3)
-import search  # noqa: F401  검색 (0.14.0)
-import timetable  # noqa: F401  시간표 주소를 같은 /api 묶음에 등록 (0.13.0)
-import wishlist  # noqa: F401  메모장의 '살 것' (0.14.2)
+import repeats  # noqa: F401  챙기기의 '반복하는 일'
+import search  # noqa: F401  검색
+import timetable  # noqa: F401  시간표 주소를 같은 /api 묶음에 등록
+import wishlist  # noqa: F401  메모장의 '살 것'
 from api import bp as api_bp
 from assets import Assets
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # 앱 이름 (화면 곳곳에 쓰인다. 홈 화면 아이콘 아래 이름은 static/manifest.webmanifest에도 있다)
-APP_NAME = "나를 위한 캘린더"   # 0.15.2: '오직'을 뺐다 (이전: 오직 나를 위한 캘린더)
+APP_NAME = "나를 위한 캘린더"
 APP_SHORT_NAME = "Onlyforme"   # 휴대폰 홈 화면 아이콘 아래 이름 (긴 이름은 잘려서 짧게)
 
 # 버전 (유의적 버전 MAJOR.MINOR.PATCH) — ⚙ 설정 메뉴 맨 아래에 보인다.
-# 새 기능을 넣으면 가운데 숫자(0.9.0 → 0.10.0), 고치기만 했으면 끝 숫자(0.9.0 → 0.9.1)를 올린다.
-APP_VERSION = "0.15.3"
+# 새 기능을 넣으면 가운데 숫자를, 고치기만 했으면 끝 숫자를 올린다.
+APP_VERSION = "0.15.4"
 
 KST = ZoneInfo("Asia/Seoul")  # 첫 화면에 실어 보낼 '오늘' (서버 시계는 한국이 아닐 수 있다)
 
@@ -84,7 +84,7 @@ def create_app(database_path=None, production=False, demo_mode=False):
         # 서버 앞단(프록시)을 거쳐 들어오므로, 실제 접속한 기기의 IP와 https 여부를 헤더에서 읽는다.
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
-    # 서버 시간대를 한국으로 (0.15.1) — 바꾸기 전 시간대를 알려 줘서 예전 기록을 한 번 고치게 한다
+    # 서버 시간대를 한국으로 — 바꾸기 전 시간대를 알려 줘서 예전 기록을 한 번 고치게 한다
     db.init_db(database_path, server_offset=db.use_korea_time())
     app.teardown_appcontext(db.close_db)
     assets = Assets(app)  # 지문 붙은 주소(오래 저장) + 압축 — assets.py
@@ -101,7 +101,7 @@ def create_app(database_path=None, production=False, demo_mode=False):
 
     @app.get("/")
     def index():
-        # 첫 화면에 바로 필요한 내용을 페이지에 같이 실어 보낸다 (0.12.1, api_tools.boot_data)
+        # 첫 화면에 바로 필요한 내용을 페이지에 같이 실어 보낸다 (api_tools.boot_data)
         # → 페이지를 받은 뒤 서버에 다시 묻는 왕복이 없어서 열자마자 일정이 보인다. 실패해도 페이지는 그대로 연다.
         try:
             boot = api_tools.boot_data(db.get_db(), request.args, datetime.now(KST).date())
@@ -115,7 +115,7 @@ def create_app(database_path=None, production=False, demo_mode=False):
 
     @app.before_request
     def remember_version():
-        # 읽기(GET) 응답에 '읽기 시작할 때의 변경 번호'를 붙인다 (0.12.1).
+        # 읽기(GET) 응답에 '읽기 시작할 때의 변경 번호'를 붙인다.
         # 화면은 이 번호가 지금 번호와 같은 동안 받은 내용을 다시 묻지 않고 그대로 쓴다 (api.js의 기억해 두기).
         # 읽는 도중에 다른 저장이 끼어들어도, 시작할 때의 번호를 붙이므로 그 내용은 곧 '옛것'으로 판정된다.
         if request.method == "GET" and request.path.startswith("/api/"):

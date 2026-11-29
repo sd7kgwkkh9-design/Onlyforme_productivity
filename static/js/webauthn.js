@@ -1,4 +1,4 @@
-// 패스키(WebAuthn) 브라우저 쪽 도우미 (0.12.0)
+// 패스키(WebAuthn) 브라우저 쪽 도우미
 //
 // 서버(py_webauthn)는 옵션을 JSON으로 보내는데, 바이트 값은 base64url 글자로 들어 있다.
 // 브라우저의 navigator.credentials는 바이트(ArrayBuffer)를 원하므로 서로 바꿔 준다.

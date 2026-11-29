@@ -6,16 +6,16 @@ REST API (JSON) — 화면(JavaScript)이 fetch()로 호출하는 주소들.
   POST   /api/categories                  카테고리 추가
   PUT    /api/categories/<id>             이름/색상 수정 (미분류는 불가)
   DELETE /api/categories/<id>             삭제 → 소속 일정은 미분류로 이동
-  PUT    /api/categories/order            순서 바꾸기 {ids: [...]} — 미분류는 늘 맨 위라 빼고 보낸다 (0.14.3)
+  PUT    /api/categories/order            순서 바꾸기 {ids: [...]} — 미분류는 늘 맨 위라 빼고 보낸다
 
 일정
   GET    /api/occurrences?start=&end=     기간 안의 "날짜별 일정"
   GET    /api/calendar?start=&end=        월간·주간 화면용: 일정 + 루틴 기록을 한 번에 (api_tools.py)
   GET    /api/day/<date>                  하루 화면용: 일정 + 루틴 기록 + 루틴 버튼을 한 번에 (api_tools.py)
-  GET    /api/items/undated               할 일 목록 (날짜가 없는 일정. 0.8까지의 '기한 미정') — 안 한 것 먼저, 완료한 것은 뒤에
-  PUT    /api/items/<id>/done             할 일 체크 / 체크 풀기 {done: true|false} (0.9.0)
-  PUT    /api/items/<id>/urgent           급한 할 일(⚡) 표시 / 풀기 {urgent: true|false} (0.13.0)
-  DELETE /api/items/done                  완료한 할 일 모두 지우기 (0.9.0)
+  GET    /api/items/undated               '나중에' 목록 (날짜가 없는 일정) — 안 한 것 먼저, 완료한 것은 뒤에
+  PUT    /api/items/<id>/done             할 일 체크 / 체크 풀기 {done: true|false}
+  PUT    /api/items/<id>/urgent           급한 할 일(⚡) 표시 / 풀기 {urgent: true|false}
+  DELETE /api/items/done                  완료한 할 일 모두 지우기
   GET    /api/items/<id>                  일정 하나 (모든 날짜 포함)
   POST   /api/items                       일정 추가
   PUT    /api/items/<id>                  일정 수정 (scope = all | single)
@@ -24,7 +24,7 @@ REST API (JSON) — 화면(JavaScript)이 fetch()로 호출하는 주소들.
   POST   /api/items/<id>/move             한 날짜를 다른 날짜로 옮기기 (달력에서 끌어서 놓기)
   POST   /api/items/<id>/copy             같은 내용으로 새 일정 만들기 (Option/Alt 누르고 끌기)
 
-루틴·루틴 기록·메모장·D-day·빠른 입력 → api_tools.py / 일기 → diary.py / 검색 → search.py / 백업 → backup.py (0.14.0)
+루틴·루틴 기록·메모장·D-day·빠른 입력 → api_tools.py / 일기 → diary.py / 검색 → search.py / 백업 → backup.py
 
 동기화
   GET    /api/version                     변경 번호 (저장·삭제할 때마다 1씩 커짐)
@@ -152,11 +152,11 @@ def parse_item_payload(data, db):
     if len(dates) > MAX_DATES_PER_ITEM:
         raise ApiError(f"날짜는 한 번에 {MAX_DATES_PER_ITEM}개까지 넣을 수 있어요.")
 
-    # D-day 표시 (7차) — 요청에 없으면 None = '안 바꿈'(수정할 때는 원래 값 유지)
+    # D-day 표시 — 요청에 없으면 None = '안 바꿈'(수정할 때는 원래 값 유지)
     dday = data.get("dday")
     if dday is not None and not isinstance(dday, bool):
         raise ApiError("dday는 true/false여야 해요.")
-    # 급한 할 일(⚡), 프로젝트 (0.13.0) — 마찬가지로 요청에 없으면 '안 바꿈'
+    # 급한 할 일(⚡), 프로젝트 — 마찬가지로 요청에 없으면 '안 바꿈'
     urgent = data.get("urgent")
     if urgent is not None and not isinstance(urgent, bool):
         raise ApiError("urgent는 true/false여야 해요.")
@@ -190,7 +190,7 @@ def parse_project_id(value, db):
 
 
 def fill_unchanged(fields, row):
-    """수정 요청에 dday·urgent·project_id가 없으면 원래 일정의 값을 그대로 쓴다 (예전 화면에서 저장해도 표시가 사라지지 않게)."""
+    """수정 요청에 dday·urgent·project_id가 없으면 원래 일정의 값을 그대로 쓴다 (옛 화면에서 저장해도 표시가 사라지지 않게)."""
     if fields["dday"] is None:
         fields["dday"] = bool(row["dday"]) if row is not None else False
     if fields.get("urgent") is None:
@@ -278,7 +278,7 @@ def item_dict(db, row):
         "dday": bool(row["dday"]),
         "done": row["done_at"] is not None,   # 할 일 체크 (날짜가 없는 일정에서만 쓴다)
         "done_at": row["done_at"],
-        "urgent": bool(row["urgent"]),        # 급한 할 일 (0.13.0)
+        "urgent": bool(row["urgent"]),        # 급한 할 일
         "project": project_brief(db, row["project_id"]),
     }
 
@@ -498,7 +498,7 @@ def undated_items(db):
 
 @bp.put("/items/<int:item_id>/urgent")
 def set_item_urgent(item_id):
-    """급한 할 일 표시 {urgent: true} / 풀기 {urgent: false} (0.13.0). 첫 화면 '오늘 챙길 것' 줄에 보인다."""
+    """급한 할 일 표시 {urgent: true} / 풀기 {urgent: false}. 첫 화면 '오늘 챙길 것' 줄에 보인다."""
     db = get_db()
     get_item_or_404(db, item_id)
     urgent = json_body().get("urgent")
@@ -531,7 +531,7 @@ def set_item_done(item_id):
 def clear_done_items():
     """완료한 할 일을 한꺼번에 지운다 (메모장 '할 일' 탭의 '완료한 것 비우기')."""
     db = get_db()
-    # 프로젝트의 세부 할 일은 그 프로젝트 안에서 보이므로 여기서는 지우지 않는다 (0.13.0)
+    # 프로젝트의 세부 할 일은 그 프로젝트 안에서 보이므로 여기서는 지우지 않는다
     removed = db.execute(
         "DELETE FROM items WHERE done_at IS NOT NULL AND project_id IS NULL"
         " AND NOT EXISTS (SELECT 1 FROM item_dates d WHERE d.item_id = items.id)"

@@ -3,14 +3,14 @@
 // 저장·삭제 응답에 담겨 오는 '변경 번호'를 동기화(sync.js)에 알려 주는 연결 고리
 export const hooks = { onVersion: null };
 
-// 사람이 화면을 만졌는지 (0.12.0): 동기화 확인에 'X-Active'로 알려서, '열 때마다 생체 인증'의 잠금 시간을 늦춘다.
+// 사람이 화면을 만졌는지: 동기화 확인에 'X-Active'로 알려서, '열 때마다 생체 인증'의 잠금 시간을 늦춘다.
 // 화면을 그냥 띄워만 두면 몇 분 뒤 잠긴다 (passkeys.py).
 let active = false;
 for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) {
   window.addEventListener(type, () => { active = true; }, { passive: true, capture: true });
 }
 
-// ---------------------------------------------------------------- 받은 내용 기억해 두기 (0.12.1)
+// ---------------------------------------------------------------- 받은 내용 기억해 두기
 // 서버는 읽기 응답마다 '읽기 시작할 때의 변경 번호'를 붙여 준다(X-Data-Version).
 // 그 번호가 지금 알고 있는 최신 번호와 같으면 그 뒤로 아무것도 바뀌지 않은 것이므로, 같은 주소는 서버에 다시 묻지 않고
 // 기억해 둔 내용을 바로 쓴다 → 가 봤던 달·날짜는 기다림 없이 바로 열린다.
@@ -73,7 +73,7 @@ function prefetchGet(url) {
 }
 
 /**
- * 잠금·로그인 화면으로 떠날 때 (0.13.0): 화면에 있던 일정을 먼저 지우고, 지금 페이지를 방문 기록에서 바꿔 끼운다.
+ * 잠금·로그인 화면으로 떠날 때: 화면에 있던 일정을 먼저 지우고, 지금 페이지를 방문 기록에서 바꿔 끼운다.
  * '뒤로 가기'를 눌러도 잠그기 전 화면이 되살아나지 않게 한다.
  */
 export function leavePage(url) {
@@ -85,7 +85,7 @@ export function leavePage(url) {
 
 async function request(method, url, body, { poll = false, keep = false, keepalive = false } = {}) {
   const options = { method, headers: {} };
-  if (keepalive) options.keepalive = true; // 창을 닫는 중에도 끝까지 보내기 (0.14.0: 일기 자동 저장)
+  if (keepalive) options.keepalive = true; // 창을 닫는 중에도 끝까지 보내기 (일기 자동 저장)
   if (poll && active) {
     options.headers['X-Active'] = '1';
     active = false;
@@ -130,7 +130,7 @@ async function request(method, url, body, { poll = false, keep = false, keepaliv
 
 const q = (params) => new URLSearchParams(params).toString();
 
-/** 곧 열 것 같은 화면의 내용을 미리 받아 둔다 (0.12.1) — 달을 넘기거나 날짜를 누르는 순간 바로 보이게 */
+/** 곧 열 것 같은 화면의 내용을 미리 받아 둔다 — 달을 넘기거나 날짜를 누르는 순간 바로 보이게 */
 export const prefetch = {
   calendar: (start, end) => prefetchGet(`/api/calendar?${q({ start, end })}`),
   day: (date) => prefetchGet(`/api/day/${date}`),
@@ -146,7 +146,7 @@ export const api = {
   // 일정 (날짜 없는 일정 = 할 일)
   undated: () => request('GET', '/api/items/undated'),
   setDone: (id, done) => request('PUT', `/api/items/${id}/done`, { done }),
-  setUrgent: (id, urgent) => request('PUT', `/api/items/${id}/urgent`, { urgent }),   // 급한 할 일 ⚡ (0.13.0)
+  setUrgent: (id, urgent) => request('PUT', `/api/items/${id}/urgent`, { urgent }),   // 급한 할 일 ⚡
   clearDone: () => request('DELETE', '/api/items/done'),
   getItem: (id) => request('GET', `/api/items/${id}`),
   createItem: (payload) => request('POST', '/api/items', payload),
@@ -169,7 +169,7 @@ export const api = {
   updateRoutineLog: (id, payload) => request('PUT', `/api/routine-logs/${id}`, payload),
   deleteRoutineLog: (id) => request('DELETE', `/api/routine-logs/${id}`),
 
-  // 메모장 — 노트 (주소는 예전 이름 그대로 notes)
+  // 메모장 — 노트 (주소는 notes)
   notes: () => request('GET', '/api/notes'),
   createNote: (payload) => request('POST', '/api/notes', payload),
   updateNote: (id, payload) => request('PUT', `/api/notes/${id}`, payload),
@@ -182,9 +182,9 @@ export const api = {
   updateGoal: (id, payload) => request('PUT', `/api/goals/${id}`, payload),
   deleteGoal: (id) => request('DELETE', `/api/goals/${id}`),
   reorderGoals: (ids) => request('PUT', '/api/goals/order', { ids }),
-  stepGoal: (id, delta = 1) => request('POST', `/api/goals/${id}/step`, { delta }), // 숫자 목표 +1 (0.11.0)
+  stepGoal: (id, delta = 1) => request('POST', `/api/goals/${id}/step`, { delta }), // 숫자 목표 +1
 
-  // 습관 (0.13.0)
+  // 습관
   habits: (today) => cachedGet(`/api/habits?${q({ today })}`),
   createHabit: (payload) => request('POST', '/api/habits', payload),
   updateHabit: (id, payload) => request('PUT', `/api/habits/${id}`, payload),
@@ -192,25 +192,25 @@ export const api = {
   reorderHabits: (ids) => request('PUT', '/api/habits/order', { ids }),
   stepHabit: (id, date, delta) => request('POST', `/api/habits/${id}/step`, { date, delta }),
 
-  // 프로젝트 (0.13.0) — 목록은 inbox로 함께 받는다
+  // 프로젝트 — 목록은 inbox로 함께 받는다
   project: (id, today) => cachedGet(`/api/projects/${id}?${q({ today })}`),
   createProject: (payload, today) => request('POST', `/api/projects?${q({ today })}`, payload),
   updateProject: (id, payload, today) => request('PUT', `/api/projects/${id}?${q({ today })}`, payload),
   deleteProject: (id, tasks = 'keep') => request('DELETE', `/api/projects/${id}?${q({ tasks })}`),
   reorderProjects: (ids) => request('PUT', '/api/projects/order', { ids }),
 
-  // 기념일 (0.13.0) — 달력에 보이는 날짜는 calendar / day로 함께 받는다
+  // 기념일 — 달력에 보이는 날짜는 calendar / day로 함께 받는다
   anniversaries: (today) => cachedGet(`/api/anniversaries?${q({ today })}`),
   createAnniversary: (payload) => request('POST', '/api/anniversaries', payload),
   updateAnniversary: (id, payload) => request('PUT', `/api/anniversaries/${id}`, payload),
   deleteAnniversary: (id) => request('DELETE', `/api/anniversaries/${id}`),
-  // 반복하는 일 (0.15.3): 매주·매달 돌아오는 일 — 달력에는 calendar/day의 repeats로 실린다
+  // 반복하는 일: 매주·매달 돌아오는 일 — 달력에는 calendar/day의 repeats로 실린다
   repeats: (today) => cachedGet(`/api/repeats?${q({ today })}`),
   createRepeat: (payload) => request('POST', '/api/repeats', payload),
   updateRepeat: (id, payload) => request('PUT', `/api/repeats/${id}`, payload),
   deleteRepeat: (id) => request('DELETE', `/api/repeats/${id}`),
 
-  // 시간표 (0.13.0) — 달력에 보이는 수업은 calendar / day로 함께 받는다
+  // 시간표 — 달력에 보이는 수업은 calendar / day로 함께 받는다
   timetables: () => cachedGet('/api/timetables'),
   createTimetable: (payload) => request('POST', '/api/timetables', payload),
   updateTimetable: (id, payload) => request('PUT', `/api/timetables/${id}`, payload),
@@ -222,37 +222,37 @@ export const api = {
   importCandidates: () => request('GET', '/api/timetable/import'),
   importItems: (payload) => request('POST', '/api/timetable/import', payload),
 
-  // 캘린더만 잠그기 (0.13.0) — /auth/lock 아래 (lock.py)
+  // 캘린더만 잠그기 — /auth/lock 아래 (lock.py)
   lockSettings: () => request('GET', '/auth/lock'),
   lockNow: () => request('POST', '/auth/lock/now'),
   updateLock: (payload) => request('PUT', '/auth/lock/settings', payload),
   setPin: (pin, password) => request('POST', '/auth/lock/pin', { pin, password }),
   deletePin: () => request('DELETE', '/auth/lock/pin'),
 
-  // 달력 꾸미기 (0.11.0): 날짜 스티커 — 읽기는 calendar / day로 함께 받는다
+  // 달력 꾸미기: 날짜 스티커 — 읽기는 calendar / day로 함께 받는다
   setMark: (date, payload) => request('PUT', `/api/days/${date}/mark`, payload),
 
   // 달력 위 띠(배너·D-day), 빠른 입력
   overview: (today) => cachedGet(`/api/overview?${q({ today })}`),
   parse: (text, today) => request('GET', `/api/parse?${q({ text, today })}`),
 
-  // 0.14.0: 일기 (달력의 표시는 calendar, 하루 화면은 day로 함께 받는다), 검색, 백업
+  // 일기 (달력의 표시는 calendar, 하루 화면은 day로 함께 받는다), 검색, 백업
   diaries: (before = '', limit = 40) => request('GET', `/api/diaries?${q({ before, limit })}`),
   diary: (date) => request('GET', `/api/diaries/${date}`),
   saveDiary: (date, payload, opts) => request('PUT', `/api/diaries/${date}`, payload, opts),
   deleteDiary: (date) => request('DELETE', `/api/diaries/${date}`),
   search: (text, today) => request('GET', `/api/search?${q({ q: text, today })}`),
   restoreBackup: (data) => request('POST', '/api/backup/restore', data),
-  autoBackups: () => request('GET', '/api/backup/auto'),                       // 0.15.2: 서버가 하루 한 번 만드는 자동 백업 목록
+  autoBackups: () => request('GET', '/api/backup/auto'),                       // 서버가 하루 한 번 만드는 자동 백업 목록
   autoBackup: (name) => request('GET', `/api/backup/auto/${encodeURIComponent(name)}`),
 
-  // 0.14.2: 메모장의 '나' (about.py)
+  // 메모장의 '나' (about.py)
   about: () => request('GET', '/api/about'),
   createAbout: (payload) => request('POST', '/api/about', payload),
   saveAbout: (id, payload, opts) => request('PUT', `/api/about/${id}`, payload, opts),
   deleteAbout: (id) => request('DELETE', `/api/about/${id}`),
   orderAbout: (ids) => request('PUT', '/api/about/order', { ids }),
-  // 0.14.2: 메모장의 '살 것' (wishlist.py)
+  // 메모장의 '살 것' (wishlist.py)
   wishlist: () => request('GET', '/api/wishlist'),
   createWish: (payload) => request('POST', '/api/wishlist', payload),
   updateWish: (id, payload) => request('PUT', `/api/wishlist/${id}`, payload),
@@ -261,13 +261,13 @@ export const api = {
   // 동기화
   version: () => request('GET', '/api/version', undefined, { poll: true }),
 
-  // 공유 링크·캘린더 구독·홈 화면 위젯 (0.12.0)
+  // 공유 링크·캘린더 구독·홈 화면 위젯
   links: () => request('GET', '/api/links'),
   createLink: (payload) => request('POST', '/api/links', payload),
   updateLink: (id, payload) => request('PUT', `/api/links/${id}`, payload),
   deleteLink: (id) => request('DELETE', `/api/links/${id}`),
 
-  // 패스키 (0.12.0) — /auth/passkey 아래 (passkeys.py)
+  // 패스키 — /auth/passkey 아래 (passkeys.py)
   passkeys: () => request('GET', '/auth/passkey/list'),
   passkeyRegisterOptions: () => request('POST', '/auth/passkey/register/options', {}),
   passkeyRegister: (credential, label) => request('POST', '/auth/passkey/register/verify', { credential, label }),
@@ -283,6 +283,6 @@ export const api = {
   categories: () => cachedGet('/api/categories'),
   createCategory: (payload) => request('POST', '/api/categories', payload),
   updateCategory: (id, payload) => request('PUT', `/api/categories/${id}`, payload),
-  reorderCategories: (ids) => request('PUT', '/api/categories/order', { ids }), // 0.14.3 (미분류 빼고)
+  reorderCategories: (ids) => request('PUT', '/api/categories/order', { ids }), // 미분류 빼고
   deleteCategory: (id) => request('DELETE', `/api/categories/${id}`),
 };

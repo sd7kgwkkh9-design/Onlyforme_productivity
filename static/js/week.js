@@ -5,8 +5,8 @@
 //                     휴대폰처럼 좁은 화면에서는 한 화면에 3일씩 보이고 좌우로 밀어서 본다.
 //   col (세로)      : 7일을 위에서 아래로, 날짜 옆에 그날 일정
 // 날짜를 누르면 월간 화면과 똑같이 그 날짜의 일정이 열린다.
-// 일정·루틴 기록을 두 손가락 클릭(오른쪽 클릭)하면 메뉴가 뜬다 (0.9.0, 메뉴 내용은 main.js).
-// 0.13.0: 날짜 아래에 기념일(🎂), 시간표의 수업은 보기 설정에 따라 일정 위(같이) 또는 아래(아래, 흐리게)에.
+// 일정·루틴 기록을 두 손가락 클릭(오른쪽 클릭)하면 메뉴가 뜬다 (메뉴 내용은 main.js).
+// 날짜 아래에 기념일(🎂), 시간표의 수업은 보기 설정에 따라 일정 위(같이) 또는 아래(아래, 흐리게)에.
 
 import { api, prefetch } from './api.js';
 import { slideIn } from './gestures.js';
@@ -96,7 +96,7 @@ export class WeekView {
       holidaysBetween(start, end),
     ]);
     if (token !== this.token) return;
-    // 지난주·다음 주를 미리 받아 둔다 → 넘기는 순간 바로 보인다 (0.12.1, api.js)
+    // 지난주·다음 주를 미리 받아 둔다 → 넘기는 순간 바로 보인다 (api.js)
     idle(() => {
       for (const range of [[end, addDays(end, 7)], [addDays(start, -7), start]]) {
         prefetch.calendar(...range);
@@ -116,12 +116,12 @@ export class WeekView {
       if (!logsOf.has(l.date)) logsOf.set(l.date, []);
       logsOf.get(l.date).push(l);
     }
-    // 0.13.0: 수업(보기 설정이 '따로'면 안 보임)과 기념일
+    // 수업(보기 설정이 '따로'면 안 보임)과 기념일
     const mode = displayMode();
     const group = (list) => list.reduce((m, x) => m.set(x.date, [...(m.get(x.date) || []), x]), new Map());
     const classesOf = group(mode === 'only' ? [] : classes);
     const annivsOf = group(annivs);
-    const repeatsOf = group(repeats);   // 0.15.3
+    const repeatsOf = group(repeats);
     this.extra = { mode, classesOf, annivsOf, repeatsOf };
 
     const today = todayStr();
@@ -192,18 +192,18 @@ export class WeekView {
     );
   }
 
-  // 기념일 이름표 (0.13.0)
+  // 기념일 이름표
   annivNodes(date) {
     const list = this.extra?.annivsOf.get(date);
     const repeats = this.extra?.repeatsOf?.get(date);
     return [
       ...(list ? list.map((a) => el('span', { class: 'wk-anniv' }, `${a.emoji} ${a.title}${a.label ? ` ${a.label}` : ''}`)) : []),
-      // 0.15.3: 반복하는 일도 같은 자리에 (시간이 있으면 앞에)
+      // 반복하는 일도 같은 자리에 (시간이 있으면 앞에)
       ...(repeats ? repeats.map((r) => el('span', { class: 'wk-anniv wk-repeat' }, `${r.time ? `${r.time} ` : ''}${r.emoji} ${r.title}`)) : []),
     ];
   }
 
-  // 시간표의 수업 (0.13.0): '같이'면 일정과 같은 모양, '아래'면 일정 아래에 흐리게
+  // 시간표의 수업: '같이'면 일정과 같은 모양, '아래'면 일정 아래에 흐리게
   classNodes(date) {
     const list = this.extra?.classesOf.get(date);
     if (!list) return null;

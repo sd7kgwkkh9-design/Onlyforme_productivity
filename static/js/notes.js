@@ -1,20 +1,19 @@
-// 메모장 — 화면 왼쪽에 열리는 '적어 두는 곳' (7차, 0.9.0에서 메모·목표·할 일로 넓힘)
-// 0.13.0: '기록지' → '메모장', 그 안의 '메모' → '노트'로 이름을 바꾸고, 급한 할 일(⚡)과 프로젝트 탭을 더했다.
-//         (코드 안의 이름은 예전 그대로 notes·memo를 쓴다 — 서버 주소·표 이름과 맞추려고)
+// 메모장 — 화면 왼쪽에 열리는 '적어 두는 곳'
+// (화면에는 '노트'지만 코드·서버 주소·표 이름은 notes·memo)
 //
-//   [전체 | 나중에 | 노트 | 나 | 목표 | 살 것 | 프로젝트]   (0.15.3: '할 일' → '나중에', 전체 바로 옆으로)
+//   [전체 | 나중에 | 노트 | 나 | 목표 | 살 것 | 프로젝트]
 //   전체  : 한눈에 — 안 한 할 일(급한 것 먼저), 아직인 목표, 진행 중인 프로젝트, 최근 노트
-//   노트  : 다시 보고 싶은 글, 그때그때 드는 생각. 위 칸에 한 줄로 바로 적거나 '새 노트'로 길게 쓴다.
+//   노트  : 다시 보고 싶은 글, 그때그때 드는 생각. 위 칸에 한 줄로 바로 적거나 '자세히'로 길게 쓴다.
 //           ★메인 노트의 '배너 글귀'는 달력 위 배너에 늘 보인다. 쓰는 대로 자동 저장.
-//           마크다운(0.10.0): [보기 | 쓰기]. 보기에서는 **굵게**, 체크리스트, 링크가 꾸며져 보이고 체크리스트를 바로 누를 수 있다.
-//   나    : 자기소개 (0.14.2) — 기본 정보, 좋아하는 것·싫어하는 것·요즘 빠진 것(칩), 자유롭게(글). aboutme.js
-//   목표  : 세 단계(0.11.0) — 인생 목표 → 올해 목표(적어 두기·숫자·루틴 연결로 진행도) → 기한 목표(기한이 있으면 달력 위 D-day 띠에).
-//           0.15.0: 체크(이뤘어요)는 없다. 이룬 목표는 지운다. 숫자·루틴 목표가 다 차면 🏅로 '이룬 목표'에 접힌다.
-//   나중에: 날짜를 아직 안 정한 일정 — 기한 없이 일단 적어 두는 할 일이라 0.15.3에서 '할 일' 대신 '나중에'로 불렀다 (0.8까지의 '기한 미정'). 다 하면 ×로 지운다(0.14.3, 그전에는 체크하면 '완료'로 접혔다),
+//           마크다운: [보기 | 쓰기]. 보기에서는 **굵게**, 체크리스트, 링크가 꾸며져 보이고 체크리스트를 바로 누를 수 있다.
+//   나    : 자기소개 — 기본 정보, 좋아하는 것·싫어하는 것·요즘 빠진 것(칩), 자유롭게(글). aboutme.js
+//   목표  : 세 단계 — 인생 목표 → 올해 목표(적어 두기·숫자·루틴 연결로 진행도) → 기한 목표(기한이 있으면 달력 위 D-day 띠에).
+//           체크(이뤘어요)는 없다. 이룬 목표는 지운다. 숫자·루틴 목표가 다 차면 🏅로 '이룬 목표'에 접힌다.
+//   나중에: 날짜를 아직 안 정한 일정 (item_dates가 없는 items). 다 하면 ×로 지운다.
 //           날짜를 정하면(📅 버튼, 또는 달력으로 끌어다 놓기) 그날의 일정이 된다.
-//           ⚡ 급한 할 일(0.13.0): 맨 앞에 !를 붙여 적거나 ⚡를 누르면 맨 위로 올라오고, 첫 화면 '오늘 챙길 것'에도 보인다.
-//   살 것 (0.14.2): 구매 예정 목록 — 가격·언제쯤·링크, ⭐ 꼭 살 것, 합계. wishlist.js
-//   프로젝트 (0.13.0): 몇 월까지 진행하는 일 — 기간(정확히 또는 '1월 중'처럼 대략), 상태, 세부 할 일과 진행률,
+//           ⚡ 급한 할 일: 맨 앞에 !를 붙여 적거나 ⚡를 누르면 맨 위로 올라오고, 첫 화면 '오늘 챙길 것'에도 보인다.
+//   살 것: 구매 예정 목록 — 가격·언제쯤·링크, ⭐ 꼭 살 것, 합계. wishlist.js
+//   프로젝트: 몇 월까지 진행하는 일 — 기간(정확히 또는 '1월 중'처럼 대략), 상태, 세부 할 일과 진행률,
 //           연결한 일정. [목록 | 타임라인]으로 본다 (projects.js).
 //
 // 넓은 화면(1100px 이상)에서는 달력 왼쪽에 칸으로 붙어 있어서 달력을 쓰면서 계속 볼 수 있고,
@@ -27,7 +26,7 @@ import { renderMarkdown, stripMarkdown } from './markdown.js';
 import { makeSortable } from './reorder.js';
 import { ask, daysBetween, ddayLabel, el, formatShort, formatTimeRange, icon, todayStr, toast } from './utils.js';
 import { addProject, projectRowsForAll, renderProjects, showProject } from './projects.js';
-// '나'·'살 것'은 그 탭을 처음 열 때 받아 온다 (0.15.0: 첫 화면이 읽을 코드를 줄이려고)
+// '나'·'살 것'은 그 탭을 처음 열 때 받아 온다 (첫 화면이 읽을 코드를 줄이려고)
 const lazy = { me: null, buy: null };
 const loadTab = (tab) => (lazy[tab] ||= import(tab === 'me' ? './aboutme.js' : './wishlist.js'));
 let aboutMod = null; // 한 번이라도 열었으면 저장할 것이 있을 수 있다
@@ -51,13 +50,13 @@ const CAPTURE = {
   goal: { label: '목표', max: 100, placeholder: '예: 12월까지 풀업 15개' },
   project: { label: '프로젝트', max: 100, placeholder: '예: 텀프로젝트 ~12/6, 자취방 구하기 1~2월' },
 };
-// 목표 탭의 입력칸: 어느 단계에 넣을지 (0.11.0)
+// 목표 탭의 입력칸: 어느 단계에 넣을지
 const GOAL_CAPTURE = {
   year: { label: '올해', placeholder: '예: 운동 100번, 책 12권' },
   due: { label: '기한', placeholder: '예: 12월까지 풀업 15개' },
   life: { label: '인생', placeholder: '예: 건강한 몸 만들기' },
 };
-// 맨 앞 기호로 종류 고르기 (빠른 입력 창과 같은 규칙). ! = 급한 할 일, # = 프로젝트 (0.13.0)
+// 맨 앞 기호로 종류 고르기 (빠른 입력 창과 같은 규칙). ! = 급한 할 일, # = 프로젝트
 const PREFIX = [[/^-\s+/, 'memo'], [/^\*\s+/, 'goal'], [/^\[\s*\]\s*/, 'todo'], [/^!\s*/, 'urgent'], [/^#\s+/, 'project']];
 const URGENT_RE = /^!\s*/;
 
@@ -80,9 +79,10 @@ export class NotesPanel {
    * @param {() => Promise} opts.onCalendarChanged  할 일에 날짜를 정해 달력이 바뀌었을 때 (전체 새로 고침)
    * @param {(item) => void} opts.onOpenItem    할 일을 눌렀을 때 (일정 입력 창으로 수정)
    * @param {(date: string) => void} opts.onOpenDate  알림의 '보기'
-   * @param {(prefill) => void} opts.onAddEvent  프로젝트에서 '일정 추가' (일정 입력 창, 0.13.0)
+   * @param {(prefill) => void} opts.onAddEvent  프로젝트에서 '일정 추가' (일정 입력 창)
+   * @param {(prefill) => void} opts.onAddUndated '나중에'의 '자세히' — 날짜 없이 일정 입력 창
    */
-  constructor(root, { toggle, backdrop, onStripChanged, onLayoutChanged, onCalendarChanged, onOpenItem, onOpenDate, onAddEvent = () => {} }) {
+  constructor(root, { toggle, backdrop, onStripChanged, onLayoutChanged, onCalendarChanged, onOpenItem, onOpenDate, onAddEvent = () => {}, onAddUndated = () => {} }) {
     this.root = root;
     this.toggleBtn = toggle;
     this.backdrop = backdrop;
@@ -92,6 +92,7 @@ export class NotesPanel {
     this.onOpenItem = onOpenItem;
     this.onOpenDate = onOpenDate;
     this.onAddEvent = onAddEvent;
+    this.onAddUndated = onAddUndated;
     this.titleEl = root.querySelector('.notes-title');
     this.backBtn = root.querySelector('.notes-back');
     this.tabsEl = root.querySelector('.notes-tabs');
@@ -101,7 +102,7 @@ export class NotesPanel {
     this.data = { notes: [], goals: [], todos: [], projects: [] };
     this.loaded = false;
     this.tab = readTab();
-    this.view = 'list';        // 'list' | 'memo'(노트 쓰기) | 'goal'(목표 수정) | 'project'(프로젝트 하나, 0.13.0)
+    this.view = 'list';        // 'list' | 'memo'(노트 쓰기) | 'goal'(목표 수정) | 'project'(프로젝트 하나)
     this.editingId = null;
     this.pending = null;       // 저장 대기 중인 메모 { id, fields }
     this.timer = null;
@@ -109,7 +110,7 @@ export class NotesPanel {
     this.goalKind = 'year';    // '목표' 탭의 입력칸이 넣을 단계: 'year' | 'due' | 'life'
     this.memoMode = 'view';    // 메모 화면: 'view'(꾸며진 보기) | 'edit'(글 고치기)
     this.openDone = { todo: false, goal: false, project: false };
-    this.projectMode = 'list'; // 프로젝트 탭: 'list' | 'timeline' (0.13.0)
+    this.projectMode = 'list'; // 프로젝트 탭: 'list' | 'timeline'
 
     this.backBtn.addEventListener('click', () => this.showList());
     root.querySelector('.notes-close').addEventListener('click', () => this.close());
@@ -195,8 +196,7 @@ export class NotesPanel {
     return this.data;
   }
 
-  // 0.15.0: 할 일 개수(빨간 숫자)와 급한 일 주황 표시는 뺐다 — 메모장은 적어 두는 곳이라 눈에 띄게 재촉할 필요가 없다.
-  // 급한 할 일은 첫 화면 띠의 '먼저' 줄에 보인다. 부르는 곳이 많아서 이름만 남겨 둔다.
+  // 메모장 버튼에는 개수를 띄우지 않는다 (급한 일은 띠의 '먼저' 줄에). 부르는 곳이 많아서 빈 함수로 둔다.
   updateBadge() {}
 
   // 다른 기기·다른 화면에서 바뀐 내용이 들어왔을 때: 쓰고 있는 칸은 건드리지 않는다
@@ -231,7 +231,7 @@ export class NotesPanel {
     if (this.isOpen && this.view === 'list') this.showList({ keepCapture: true });
   }
 
-  // 누르는 즉시 화면부터 바꾸고(낙관적 갱신), 저장은 뒤에서 한다 (0.12.1).
+  // 누르는 즉시 화면부터 바꾸고(낙관적 갱신), 저장은 뒤에서 한다.
   // 서버가 멀어서 응답이 0.3~0.5초 걸려도 체크·+1이 바로 보인다. 저장이 실패하면 원래대로 되돌리고 알려 준다.
   //   change(): this.data를 바로 고친다 / undo(): 되돌린다 / save(): 서버에 저장 (Promise)
   async optimistic({ change, undo, save }) {
@@ -289,7 +289,7 @@ export class NotesPanel {
     this.bodyEl.setAttribute('aria-label', TAB_NAME[this.tab]);
 
     // '나'는 쓰는 칸이 많아서, 다른 탭 때문에 다시 그릴 때(keepCapture)는 건드리지 않는다 (쓰던 글자·포커스 그대로)
-    // '살 것'(0.14.2)도 자기 입력칸·목록을 스스로 그린다
+    // '살 것'도 자기 입력칸·목록을 스스로 그린다
     if (this.tab === 'me' || this.tab === 'buy') {
       const tab = this.tab;
       const cls = tab === 'me' ? '.about-wrap' : '.wish-wrap';
@@ -309,9 +309,7 @@ export class NotesPanel {
     }[this.tab]();
     const kind = this.tab === 'all' ? this.captureKind : this.tab;
     this.bodyEl.replaceChildren(this.capture(kind, this.tab === 'all'), ...content);
-    this.setFoot(this.tab === 'memo'
-      ? el('button', { type: 'button', class: 'btn wide', onclick: () => this.createMemo() }, '새 노트 (길게 쓰기)')
-      : null);
+    this.setFoot(null);
 
     if (keep) {
       const input = this.bodyEl.querySelector('.capture-input');
@@ -341,7 +339,7 @@ export class NotesPanel {
           onclick: () => { this.captureKind = k; this.showList({ keepCapture: true }); this.bodyEl.querySelector('.capture-input')?.focus(); },
         }, c.label)));
     } else if (kind === 'goal') {
-      // 목표 탭: 어느 단계에 넣을지 (0.11.0)
+      // 목표 탭: 어느 단계에 넣을지
       input.placeholder = GOAL_CAPTURE[this.goalKind].placeholder;
       kinds = el('div', { class: 'seg capture-kinds', role: 'group', 'aria-label': '목표의 단계' },
         Object.entries(GOAL_CAPTURE).map(([k, c]) => el('button', {
@@ -349,15 +347,20 @@ export class NotesPanel {
           onclick: () => { this.goalKind = k; this.showList({ keepCapture: true }); this.bodyEl.querySelector('.capture-input')?.focus(); },
         }, c.label)));
     }
+    // 한 줄은 Enter, 메모·카테고리·기한 같은 걸 같이 적을 땐 '자세히' (적던 글자를 들고 그 종류의 입력 창으로)
     const form = el('form', { class: 'capture', novalidate: true },
       el('div', { class: 'capture-row' },
-        input,
-        el('button', { type: 'submit', class: 'icon-btn capture-add', 'aria-label': `${conf.label} 추가`, title: '추가 (Enter)' }, icon(ICON.plus)),
+        el('div', { class: 'capture-field' },
+          input,
+          el('button', { type: 'submit', class: 'icon-btn capture-add', 'aria-label': `${conf.label} 추가`, title: '추가 (Enter)' }, icon(ICON.plus))),
+        el('button', {
+          type: 'button', class: 'btn sm ghost capture-more', title: `${conf.label} 자세히 적기`,
+          onclick: () => { const { target, text, urgent } = read(); input.value = ''; this.detail(target, text, { urgent }); },
+        }, '자세히'),
       ),
       kinds,
     );
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
+    const read = () => {
       let text = input.value.trim();
       let target = kind;
       let urgent = false;
@@ -366,6 +369,11 @@ export class NotesPanel {
       }
       if (target === 'urgent') { target = 'todo'; urgent = true; }
       else if (target === 'todo' && URGENT_RE.test(text)) { urgent = true; text = text.replace(URGENT_RE, '').trim(); }
+      return { target, text, urgent };
+    };
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const { target, text, urgent } = read();
       if (!text) return;
       const typed = input.value;
       input.value = ''; // 저장하는 동안 목록을 다시 그려도 쓴 글자가 되살아나지 않게 먼저 비운다
@@ -380,6 +388,27 @@ export class NotesPanel {
       }
     });
     return form;
+  }
+
+  // '자세히': 종류마다 전체 입력 창으로
+  async detail(kind, text, { urgent = false } = {}) {
+    try {
+      if (kind === 'todo') {
+        this.onAddUndated({ title: text, urgent });
+      } else if (kind === 'memo') {
+        await this.createMemo(text);
+      } else if (kind === 'goal') {
+        await this.showGoalForm({ kind: this.tab === 'goal' ? this.goalKind : 'due', title: text });
+      } else if (kind === 'project') {
+        if (!text) {
+          toast('프로젝트 이름을 먼저 적어 주세요');
+          this.bodyEl.querySelector('.capture-input')?.focus();
+          return;
+        }
+        const made = await addProject(this, text);
+        await showProject(this, made.id);
+      }
+    } catch (e) { toast(e.message, 'error'); }
   }
 
   async add(kind, text, { urgent = false } = {}) {
@@ -515,8 +544,7 @@ export class NotesPanel {
       item.memo ? el('span', { class: 'todo-memo' }, item.memo.split('\n')[0]) : null,
     ].filter(Boolean);
     const toggle = onToggle || (() => this.toggleTodo(item));
-    // 0.14.2: 할 일은 체크(완료)하지 않고 다 하면 지운다 (×). 프로젝트의 세부 할 일은 진행률 때문에 체크가 그대로 있고,
-    // 예전에 완료한 할 일은 '완료' 묶음에 그대로 보인다 (체크를 풀거나 비울 수 있게).
+    // 할 일은 다 하면 지운다 (×). 체크는 프로젝트의 세부 할 일(진행률)과, 이미 완료로 저장된 옛 할 일에만.
     const canCheck = Boolean(onToggle) || item.done;
     const li = el('li', {
       class: ['todo-li', item.done ? 'is-done' : '', item.urgent && !item.done ? 'is-urgent' : '', canCheck ? '' : 'no-check'].join(' ').trim(),
@@ -528,7 +556,7 @@ export class NotesPanel {
         el('span', { class: 'todo-title' }, item.title),
         meta.length ? el('span', { class: 'todo-meta' }, meta) : null,
       ),
-      // ⚡ 급한 할 일 (0.13.0): 켜져 있으면 늘 보이고, 꺼져 있으면 마우스를 올렸을 때만 보인다
+      // ⚡ 급한 할 일: 켜져 있으면 늘 보이고, 꺼져 있으면 마우스를 올렸을 때만 보인다
       item.done ? null : el('button', {
         type: 'button', class: item.urgent ? 'icon-btn sm todo-urgent is-on' : 'icon-btn sm todo-urgent', 'aria-pressed': String(item.urgent),
         'aria-label': `'${item.title}' ${item.urgent ? '급한 일 해제' : '급한 일로'}`, title: item.urgent ? '급한 일 해제' : '⚡ 급한 일로 (맨 위, 첫 화면에도)',
@@ -583,7 +611,7 @@ export class NotesPanel {
     if (saved !== undefined && next) toast(`'${item.title}' 완료!`, 'info', { action: { label: '되돌리기', run: () => this.undoDone(item) } });
   }
 
-  // ⚡ 급한 할 일 켜고 끄기 (0.13.0) — 화면부터 바꾸고 저장은 뒤에서
+  // ⚡ 급한 할 일 켜고 끄기 — 화면부터 바꾸고 저장은 뒤에서
   async toggleUrgent(item) {
     const next = !item.urgent;
     const local = this.data.todos.find((t) => t.id === item.id) || item;
@@ -649,7 +677,7 @@ export class NotesPanel {
     } catch (e) { toast(e.message, 'error'); }
   }
 
-  // × 지우기 (0.14.2): 묻지 않고 바로 지우고, 알림의 '되돌리기'로 같은 내용을 다시 만든다
+  // × 지우기: 묻지 않고 바로 지우고, 알림의 '되돌리기'로 같은 내용을 다시 만든다
   async removeTodo(item) {
     try {
       await api.deleteItem(item.id);
@@ -682,12 +710,12 @@ export class NotesPanel {
     try { await api.clearDone(); toast('완료한 할 일을 비웠어요'); await this.reload(); } catch (e) { toast(e.message, 'error'); }
   }
 
-  // ================================================================ 목표 (0.11.0: 인생 → 올해 → 기한, 세 단계)
+  // ================================================================ 목표 (인생 → 올해 → 기한, 세 단계)
   //
   //   인생 목표                     기한 없는 큰 방향
   //   2026 목표   남은 50일          올해 안에 이룰 것. 진행 방식: 체크 / 숫자(+1) / 루틴 연결(루틴 기록에서 자동으로 셈)
   //     └ 기한 목표                 올해 목표 아래에 묶은 기한 목표
-  //   기한 목표                     어디에도 묶지 않은 것 (0.9.0의 목표)
+  //   기한 목표                     어디에도 묶지 않은 것
   renderGoals() {
     const goals = this.data.goals;
     const thisYear = new Date().getFullYear();
@@ -790,7 +818,7 @@ export class NotesPanel {
     const counted = g.measure !== 'check';
     const ratio = counted ? Math.min(1, g.current / (g.target || 1)) : 0;
     const li = el('li', { class: ['goal-li is-year', g.done ? 'is-done' : '', counted ? 'is-counted' : ''].join(' ').trim(), dataset: { id: String(g.id) } },
-      // 0.15.0: 체크(이뤘어요)는 뺐다 — 이룬 목표는 남겨 두지 않고 지운다 (오른쪽 클릭 → 삭제, 휴대폰은 눌러서 연 창의 삭제)
+      // 체크 대신: 이룬 목표는 지운다 (오른쪽 클릭 → 삭제)
       el('span', { class: 'goal-emoji', 'aria-hidden': 'true' }, g.done ? '🏅' : counted ? (g.routine?.emoji || '🔢') : '🎯'),
       el('button', { type: 'button', class: 'goal-main', onclick: () => this.showGoal(g.id) },
         el('span', { class: 'goal-title' }, g.title),
@@ -814,7 +842,7 @@ export class NotesPanel {
       { label: '수정', run: () => this.showGoal(g.id) },
       g.measure === 'count' ? { label: '+1', run: () => this.stepGoal(g, 1) } : null,
       g.measure === 'count' && g.current > 0 ? { label: '−1 (잘못 눌렀을 때)', run: () => this.stepGoal(g, -1) } : null,
-      g.measure === 'check' && g.done ? { label: '이룸 취소', run: () => this.toggleGoal(g) } : null, // 예전에 체크해 둔 것만
+      g.measure === 'check' && g.done ? { label: '이룸 취소', run: () => this.toggleGoal(g) } : null, // 이미 이룸으로 저장된 것만
       { label: '이 목표를 위한 기한 목표 추가', run: () => this.showGoalForm({ kind: 'due', parentId: g.id }) },
       { label: '삭제', danger: true, run: () => this.deleteGoal(g) },
     ], { title: g.title }));
@@ -849,7 +877,7 @@ export class NotesPanel {
         `~${formatShort(g.due)}`, g.done ? null : ` · ${left < 0 ? '기한 지남' : ddayLabel(left)}`);
     }
     const li = el('li', { class: ['goal-li', g.done ? 'is-done' : '', nested ? 'is-nested' : ''].join(' ').trim(), dataset: { id: String(g.id) } },
-      // 0.15.0: 체크(이뤘어요)는 뺐다 — 이룬 목표는 지운다. 🎯·🏅는 제목 앞에 CSS로 붙는다
+      // 🎯·🏅는 제목 앞에 CSS로 붙는다
       el('button', { type: 'button', class: 'goal-main', onclick: () => this.showGoal(g.id) },
         el('span', { class: 'goal-title' }, g.title),
         due || g.memo ? el('span', { class: 'goal-meta' }, due, g.memo ? el('span', { class: 'goal-memo' }, g.memo.split('\n')[0]) : null) : null,
@@ -860,7 +888,7 @@ export class NotesPanel {
     );
     li.addEventListener('contextmenu', (e) => openMenu(e, [
       { label: '수정', run: () => this.showGoal(g.id) },
-      g.done ? { label: '이룸 취소', run: () => this.toggleGoal(g) } : null, // 예전에 체크해 둔 것만
+      g.done ? { label: '이룸 취소', run: () => this.toggleGoal(g) } : null, // 이미 이룸으로 저장된 것만
       { label: '삭제', danger: true, run: () => this.deleteGoal(g) },
     ], { title: g.title }));
     return li;
@@ -910,7 +938,7 @@ export class NotesPanel {
   }
 
   /** @param {{goal?: object, kind?: string, year?: number, parentId?: number}} o  goal이 없으면 새로 만들기 */
-  async showGoalForm({ goal = null, kind = goal?.kind || 'due', year = goal?.year || new Date().getFullYear(), parentId = goal?.parent_id || null }) {
+  async showGoalForm({ goal = null, kind = goal?.kind || 'due', year = goal?.year || new Date().getFullYear(), parentId = goal?.parent_id || null, title: initial = '' }) {
     this.flush();
     this.tab = 'goal';
     this.view = 'goal';
@@ -919,7 +947,7 @@ export class NotesPanel {
     this.titleEl.textContent = goal ? KIND_NAME[kind] : `새 ${KIND_NAME[kind]}`;
     this.backBtn.hidden = false;
     this.tabsEl.hidden = true;
-    const g = goal || { title: '', memo: '', due: null, measure: 'check', target: null, current: 0, routine_id: null };
+    const g = goal || { title: initial, memo: '', due: null, measure: 'check', target: null, current: 0, routine_id: null };
 
     const title = el('input', {
       type: 'text', class: 'input note-title-input', maxlength: '100', value: g.title, 'aria-label': '목표',
@@ -1079,12 +1107,12 @@ export class NotesPanel {
     );
   }
 
-  async createMemo() {
+  async createMemo(title = '') {
     try {
-      const note = await api.createNote({ title: '' });
+      const note = await api.createNote({ title });
       this.data.notes.push(note);
       this.showMemo(note.id);
-      this.bodyEl.querySelector('.note-title-input')?.focus();
+      this.bodyEl.querySelector(title ? '.note-body-input' : '.note-title-input')?.focus();   // 제목을 들고 왔으면 바로 본문부터
     } catch (e) { toast(e.message, 'error'); }
   }
 
@@ -1211,7 +1239,7 @@ export class NotesPanel {
   }
 
   async flush() {
-    flushAbout(); // '나' 탭에 쓰던 것도 (0.14.2)
+    flushAbout(); // '나' 탭에 쓰던 것도
     clearTimeout(this.timer);
     const job = this.pending;
     if (!job) return;

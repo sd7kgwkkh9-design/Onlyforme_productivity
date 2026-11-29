@@ -2,7 +2,7 @@
 //
 //   월간 화면: 연도 ‹ › 와 1~12월 버튼 → 그 달로
 //   주간 화면: 작은 달력에서 아무 날짜나 → 그 날짜가 속한 주로 (« » 연도, ‹ › 달 이동)
-//   0.15.3: 위의 '2026년'(주간은 '2026년 11월') 글자를 누르면 연도 12칸이 나온다 → 고르면 그 해로 돌아온다 (‹ › 는 12년씩)
+//   위의 '2026년'(주간은 '2026년 11월') 글자를 누르면 연도 12칸이 나온다 → 고르면 그 해로 돌아온다 (‹ › 는 12년씩)
 
 import { WEEKDAYS, addDays, el, icon, todayStr, toDateStr } from './utils.js';
 
@@ -19,7 +19,7 @@ export function initJump({ button, menu, current, gotoMonth, gotoWeekOf }) {
   let viewYear;
   let viewMonth;
   let mode;
-  let pickingYear = false;   // 0.15.3: 연도 고르기 중인지
+  let pickingYear = false;   // 연도 고르기 중인지
   let yearsFrom = 0;         // 연도 칸의 첫 해 (12칸)
 
   function close() { menu.hidePopover?.(); }
@@ -40,7 +40,7 @@ export function initJump({ button, menu, current, gotoMonth, gotoWeekOf }) {
     focusIn('.jump-year.is-current');
   }
 
-  // ---------------------------------------------------------------- 0.15.3: 연도 고르기 (12칸)
+  // ---------------------------------------------------------------- 연도 고르기 (12칸)
   function renderYears() {
     const now = new Date().getFullYear();
     const back = (year) => { viewYear = year; pickingYear = false; render(); focusIn('.jump-label'); };
@@ -136,7 +136,7 @@ export function initJump({ button, menu, current, gotoMonth, gotoWeekOf }) {
     );
   }
 
-  // pickable=true면 가운데 글자('2026년')가 버튼이 되어 연도 고르기를 연다 (0.15.3)
+  // pickable=true면 가운데 글자('2026년')가 버튼이 되어 연도 고르기를 연다
   function header(label, left, right, pickable = true) {
     const btn = ([name, path, fn]) =>
       el('button', { type: 'button', class: 'icon-btn sm', 'aria-label': name, title: name, onclick: fn }, icon(path));

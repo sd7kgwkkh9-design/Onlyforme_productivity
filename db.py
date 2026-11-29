@@ -8,18 +8,17 @@ items       : 일정/할 일 본체 (제목, 메모, 카테고리, 시작·끝 �
 item_dates  : 일정이 들어간 날짜들 (일정 하나에 날짜 여러 개 가능)
               + 그 날짜 안에서의 표시 순서(position)
 
-routines     : 루틴 — 자주 하는 활동(🏃 운동, 📖 독서 …). 카테고리 대신 이모지 하나 (8차에서 바뀜)
-routine_logs : 루틴 기록 — 그날 그 루틴을 했다는 기록 (시간·메모는 선택). 일정(items)과는 따로 둔다 (8차)
-notes        : 메모장의 '노트'(0.12까지 '메모') — 여러 개. 그중 하나(is_main)의 banner가 달력 위 배너에 보인다 (7차)
-goals        : 메모장의 '목표' — 제목 + 기한(선택). 기한이 있으면 달력 위 D-day 띠에 보인다 (0.9.0)
-               0.11.0부터 세 단계: 인생 목표(life) → 올해 목표(year) → 기한 목표(due). parent_id로 위 단계와 잇는다.
+routines     : 루틴 — 자주 하는 활동(🏃 운동, 📖 독서 …). 카테고리 대신 이모지 하나
+routine_logs : 루틴 기록 — 그날 그 루틴을 했다는 기록 (시간·메모는 선택). 일정(items)과는 따로 둔다
+notes        : 메모장의 '노트' — 여러 개. 그중 하나(is_main)의 banner가 달력 위 배너에 보인다
+goals        : 메모장의 '목표' — 제목 + 기한(선택). 기한이 있으면 달력 위 D-day 띠에 보인다
+               세 단계: 인생 목표(life) → 올해 목표(year) → 기한 목표(due). parent_id로 위 단계와 잇는다.
                올해 목표는 진행 방식(measure)이 셋: 체크(check) / 숫자(count: current/target) / 루틴 연결(routine: 그 해의 루틴 기록 수)
-day_marks    : 달력 꾸미기 — 날짜에 붙인 스티커(이모지) (0.11.0. color 칸은 0.14.0에서 뺀 형광펜의 흔적)
-links        : 밖에서 여는 주소 (0.12.0) — 보기 전용 공유 링크(share), 캘린더 구독(ics), 홈 화면 위젯(widget).
+day_marks    : 달력 꾸미기 — 날짜에 붙인 스티커(이모지). color 칸은 쓰지 않는다 (없앤 형광펜)
+links        : 밖에서 여는 주소 — 보기 전용 공유 링크(share), 캘린더 구독(ics), 홈 화면 위젯(widget).
                주소에 들어가는 무작위 토큰이 곧 열쇠다. 지우면 그 주소는 바로 막힌다.
-passkeys     : 패스키 (0.12.0) — Face ID·지문으로 로그인. 공개 키만 저장한다 (비밀 키는 기기 밖으로 나오지 않는다).
+passkeys     : 패스키 — Face ID·지문으로 로그인. 공개 키만 저장한다 (비밀 키는 기기 밖으로 나오지 않는다).
 
-0.13.0에서 늘어난 표
 habits / habit_logs   : 습관 — 하루에 몇 번 하는 생활 습관(💧 물 8잔). 날짜마다 한 횟수만 저장한다 (자정이 지나면 0부터)
 timetables            : 시간표 — '2학기 수업', '학원', '알바'처럼 매주 반복되는 틀. 기간(시작~끝)과 '공휴일엔 쉬기'
 timetable_blocks      : 시간표 칸 — 요일 하나 + 시작·끝 시간 + 이름·장소. 날짜마다 저장하지 않고 '규칙'으로 둔다
@@ -28,20 +27,18 @@ anniversaries         : 기념일 — 생일·기념일(매년, 음력 가능), 
 projects              : 프로젝트 — 몇 월까지 진행하는 일. 기간(정확한 날짜 또는 '1월 중'처럼 대략), 상태.
                         세부 할 일과 연결한 일정은 items.project_id로 잇는다
 items.urgent          : 급한 할 일(⚡) — 첫 화면 '오늘 챙길 것' 줄에 보인다
-
-0.14.0에서 늘어난 표
 diaries               : 일기 — 날짜마다 하나(쓰고 싶은 날만). 본문 + 기분 이모지(선택). 공유 링크·구독·위젯에는 나가지 않는다
 
 meta        : 변경 번호(version) — 일정·카테고리·루틴·메모가 바뀔 때마다 1씩 커진다.
               다른 기기는 이 번호만 가끔 확인해서, 바뀌었을 때만 새로 불러온다 (기기 간 동기화).
-              그 밖의 한 번만 하는 일 표시: about_seeded('나' 기본 칸), kst_shift(예전 시각 고치기, 0.15.1)
+              그 밖의 한 번만 하는 일 표시: about_seeded('나' 기본 칸), kst_shift(옛 시각을 한국 시간으로 옮긴 양)
 
 시각(created_at·updated_at·done_at …)은 모두 한국 시간 'YYYY-MM-DD HH:MM:SS' 글자로 적는다.
-SQLite의 datetime('now', 'localtime')은 '서버 컴퓨터의 시간대'를 따르므로, 서버가 켜질 때 시간대를 한국으로 맞춘다 (use_korea_time, 0.15.1).
+SQLite의 datetime('now', 'localtime')은 '서버 컴퓨터의 시간대'를 따르므로, 서버가 켜질 때 시간대를 한국으로 맞춘다 (use_korea_time).
 
-item_dates에 줄이 하나도 없는 일정 = 메모장의 "할 일"이다 (0.8까지는 '기한 미정'이라고 불렀다).
-할 일은 체크하면 done_at에 완료 시각이 들어가고, 날짜를 정해 주면 그대로 달력의 일정이 된다.
-반복 일정(매주·격주)도 따로 표를 두지 않고 '날짜 여러 개짜리 일정'으로 저장한다 (0.9.0).
+item_dates에 줄이 하나도 없는 일정 = 메모장의 '나중에'다.
+체크하면 done_at에 완료 시각이 들어가고, 날짜를 정해 주면 그대로 달력의 일정이 된다.
+반복 일정(매주·격주)도 따로 표를 두지 않고 '날짜 여러 개짜리 일정'으로 저장한다.
 """
 
 import json
@@ -60,7 +57,7 @@ CREATE TABLE IF NOT EXISTS categories (
     name        TEXT    NOT NULL,
     color       TEXT    NOT NULL,             -- '#RRGGBB'
     is_default  INTEGER NOT NULL DEFAULT 0,   -- 1이면 삭제/수정 불가인 '미분류' (늘 맨 위)
-    position    INTEGER NOT NULL DEFAULT 0    -- 0.14.3: 카테고리 창에서 끌어서 바꾼 순서
+    position    INTEGER NOT NULL DEFAULT 0    -- 카테고리 창에서 끌어서 바꾼 순서
 );
 
 CREATE TABLE IF NOT EXISTS items (
@@ -70,8 +67,8 @@ CREATE TABLE IF NOT EXISTS items (
     category_id INTEGER NOT NULL REFERENCES categories(id),
     start_time  TEXT,                         -- 'HH:MM' 또는 NULL
     end_time    TEXT,                         -- 'HH:MM' 또는 NULL (둘 다 NULL이면 시간 없는 할 일)
-    dday        INTEGER NOT NULL DEFAULT 0,   -- 1이면 달력 위 D-day 띠에 표시 (7차)
-    done_at     TEXT,                         -- 할 일(날짜 없는 일정)을 체크한 시각, 안 했으면 NULL (0.9.0)
+    dday        INTEGER NOT NULL DEFAULT 0,   -- 1이면 달력 위 D-day 띠에 표시
+    done_at     TEXT,                         -- 날짜 없는 일정을 체크한 시각, 안 했으면 NULL
     created_at  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
@@ -123,7 +120,7 @@ CREATE TABLE IF NOT EXISTS goals (
     done_at     TEXT,                         -- 이룬 시각, 아직이면 NULL
     position    INTEGER NOT NULL DEFAULT 0,
     created_at  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
-    kind        TEXT    NOT NULL DEFAULT 'due',   -- 'life'(인생) | 'year'(올해) | 'due'(기한 목표) (0.11.0)
+    kind        TEXT    NOT NULL DEFAULT 'due',   -- 'life'(인생) | 'year'(올해) | 'due'(기한 목표)
     year        INTEGER,                          -- 올해 목표의 연도 (kind='year'일 때만)
     parent_id   INTEGER,                          -- 위 단계 목표 (올해 → 인생, 기한 → 올해). 없으면 NULL
     measure     TEXT    NOT NULL DEFAULT 'check', -- 올해 목표의 진행 방식: 'check' | 'count' | 'routine'
@@ -135,7 +132,7 @@ CREATE TABLE IF NOT EXISTS goals (
 CREATE TABLE IF NOT EXISTS day_marks (
     date        TEXT PRIMARY KEY,                 -- 'YYYY-MM-DD'
     sticker     TEXT NOT NULL DEFAULT '',         -- 이모지 하나 (없으면 '')
-    color       TEXT NOT NULL DEFAULT ''          -- 0.11.0~0.13.0의 형광펜 색 (0.14.0에서 뺐다 — 늘 '')
+    color       TEXT NOT NULL DEFAULT ''          -- 쓰지 않음 (없앤 형광펜, 늘 '')
 );
 
 CREATE TABLE IF NOT EXISTS links (
@@ -215,11 +212,11 @@ CREATE TABLE IF NOT EXISTS anniversaries (
     leap        INTEGER NOT NULL DEFAULT 0,        -- 1이면 윤달
     from_one    INTEGER NOT NULL DEFAULT 1,        -- 날짜 세기: 1이면 그날을 1일로 센다 (사귄 날 = 1일)
     dday        INTEGER NOT NULL DEFAULT 1,        -- 1이면 다가올 때 달력 위 띠에 D-day로 (dday_days > 0과 늘 같게 둔다)
-    dday_days   INTEGER NOT NULL DEFAULT 30,       -- 0.14.2: 며칠 전부터 띠에 띄울지 (0 = 안 띄움, 7·14·30·60·100)
+    dday_days   INTEGER NOT NULL DEFAULT 30,       -- 며칠 전부터 띠에 띄울지 (0 = 안 띄움, 7·14·30·60·100)
     created_at  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
-CREATE TABLE IF NOT EXISTS repeats (            -- 0.15.3: 반복하는 일 (repeats.py) — 날짜가 아니라 규칙만 저장한다
+CREATE TABLE IF NOT EXISTS repeats (            -- 반복하는 일 (repeats.py) — 날짜가 아니라 규칙만 저장한다
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     title       TEXT    NOT NULL,
     emoji       TEXT    NOT NULL DEFAULT '🔁',
@@ -257,7 +254,7 @@ CREATE TABLE IF NOT EXISTS diaries (
     updated_at  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
--- 0.14.2: 메모장의 '나' 탭 — 나를 적어 두는 칸들. 칸마다 종류가 있다:
+-- 메모장의 '나' 탭 — 나를 적어 두는 칸들. 칸마다 종류가 있다:
 --   fields(이름: 내용 줄), lists(분류마다 칩 — 좋아하는 운동: 수영, 러닝), text(긴 글)
 CREATE TABLE IF NOT EXISTS about_sections (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -268,7 +265,7 @@ CREATE TABLE IF NOT EXISTS about_sections (
     updated_at  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
--- 0.14.2: 메모장의 '살 것' — 구매 예정 목록
+-- 메모장의 '살 것' — 구매 예정 목록
 CREATE TABLE IF NOT EXISTS wishlist (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     title       TEXT    NOT NULL,
@@ -303,18 +300,18 @@ def column_names(conn, table):
 def migrate(conn):
     """
     예전 버전으로 만든 DB 파일에 새 칸을 추가한다 (입력해 둔 일정은 그대로 유지).
-      - items.end_time       : 끝 시간 (2차 수정에서 추가)
-      - item_dates.position  : 하루 안의 표시 순서 (2차 수정에서 추가)
-      - items.dday           : D-day 표시 여부 (7차 수정에서 추가)
-      - routines             : 카테고리 → 이모지, 7차의 '루틴으로 넣은 일정'을 루틴 기록으로 옮김 (8차 수정)
-      - items.done_at        : 할 일 완료 시각 (0.9.0)
-      - goals                : 목표 표 (0.9.0) — SCHEMA의 CREATE TABLE IF NOT EXISTS가 새로 만들어 준다
-      - goals.kind 등 7칸     : 인생·올해 목표 (0.11.0). 예전 목표는 모두 '기한 목표'(due)로 남는다
-      - day_marks            : 달력 꾸미기 표 (0.11.0) — SCHEMA가 새로 만들어 준다
-      - links, passkeys      : 공유 링크·구독·위젯, 패스키 (0.12.0) — SCHEMA가 새로 만들어 준다
-      - items.urgent, items.project_id : 급한 할 일, 프로젝트 (0.13.0). 습관·시간표·기념일·프로젝트 표는 SCHEMA가 만든다
-      - day_marks.color      : 형광펜을 0.14.0에서 뺐다 → 칠해 둔 색을 비우고, 스티커 없이 색만 있던 날은 지운다
-      - diaries              : 일기 (0.14.0) — SCHEMA가 새로 만들어 준다
+      - items.end_time       : 끝 시간
+      - item_dates.position  : 하루 안의 표시 순서
+      - items.dday           : D-day 표시 여부
+      - routines             : 카테고리 → 이모지, 옛 '루틴으로 넣은 일정'을 루틴 기록으로 옮김
+      - items.done_at        : 할 일 완료 시각
+      - goals                : 목표 표 — SCHEMA의 CREATE TABLE IF NOT EXISTS가 새로 만들어 준다
+      - goals.kind 등 7칸     : 인생·올해 목표. 예전 목표는 모두 '기한 목표'(due)로 남는다
+      - day_marks            : 달력 꾸미기 표 — SCHEMA가 새로 만들어 준다
+      - links, passkeys      : 공유 링크·구독·위젯, 패스키 — SCHEMA가 새로 만들어 준다
+      - items.urgent, items.project_id : 급한 할 일, 프로젝트. 습관·시간표·기념일·프로젝트 표는 SCHEMA가 만든다
+      - day_marks.color      : 없앤 형광펜 → 칠해 둔 색을 비우고, 스티커 없이 색만 있던 날은 지운다
+      - diaries              : 일기 — SCHEMA가 새로 만들어 준다
     """
     if "end_time" not in column_names(conn, "items"):
         conn.execute("ALTER TABLE items ADD COLUMN end_time TEXT")
@@ -337,11 +334,11 @@ def migrate(conn):
     for name, definition in GOAL_COLUMNS_V11:
         if name not in goal_cols:
             conn.execute(f"ALTER TABLE goals ADD COLUMN {name} {definition}")
-    # 0.14.3: 카테고리 순서. 예전 데이터는 만든 순서(id) 그대로
+    # 카테고리 순서. 예전 데이터는 만든 순서(id) 그대로
     if "position" not in column_names(conn, "categories"):
         conn.execute("ALTER TABLE categories ADD COLUMN position INTEGER NOT NULL DEFAULT 0")
         conn.execute("UPDATE categories SET position = id")
-    # 0.14.2: 기념일마다 'D-day를 며칠 전부터 띄울지'. 예전 켬(1) → 30일 전부터, 끔(0) → 안 띄움.
+    # 기념일마다 'D-day를 며칠 전부터 띄울지'. 예전 켬(1) → 30일 전부터, 끔(0) → 안 띄움.
     # 예전 백업 파일을 되살린 경우(dday_days 칸이 없어서 기본값 30이 들어감)도 이 두 줄로 맞춰진다.
     if "dday_days" not in column_names(conn, "anniversaries"):
         conn.execute("ALTER TABLE anniversaries ADD COLUMN dday_days INTEGER NOT NULL DEFAULT 30")
@@ -362,7 +359,7 @@ GOAL_COLUMNS_V11 = [
 ]
 
 
-# 7차 루틴 이름으로 이모지 짐작하기 (나중에 루틴 편집에서 바꿀 수 있다)
+# 옛 루틴 이름으로 이모지 짐작하기 (나중에 루틴 편집에서 바꿀 수 있다)
 EMOJI_GUESS = [
     (("운동", "헬스", "러닝", "달리기", "조깅"), "🏃"), (("독서", "책"), "📖"), (("영어", "단어", "외국어"), "🔤"),
     (("공부", "복습", "예습"), "✏️"), (("명상",), "🧘"), (("스트레칭", "요가"), "🤸"), (("게임",), "🎮"),
@@ -379,9 +376,9 @@ def guess_emoji(name):
 
 def migrate_routines_v8(conn):
     """
-    7차 → 8차: 루틴을 일정과 분리한다.
+    옛 데이터의 루틴을 일정과 분리한다.
       1) routines 표를 '카테고리' 대신 '이모지'를 가진 모양으로 다시 만든다 (번호는 그대로).
-      2) 7차에서 루틴 버튼으로 넣은 일정(items.routine_id가 있는 것)을 루틴 기록(routine_logs)으로 옮기고,
+      2) 루틴 버튼으로 넣은 일정(items.routine_id가 있는 것)을 루틴 기록(routine_logs)으로 옮기고,
          일정 목록에서는 지운다. 날짜·시간·메모는 그대로 옮겨진다.
     SQLite는 칸을 지우거나 바꾸는 기능이 약해서 '새 표 만들기 → 옮겨 담기 → 옛 표 지우기 → 이름 바꾸기' 순서로 한다.
     """
@@ -417,7 +414,7 @@ def migrate_routines_v8(conn):
     conn.execute("PRAGMA foreign_keys = ON")
 
 
-# '나' 탭을 처음 열면 보이는 칸들 (0.14.2) — 비워 둔 채로 시작하고, 이름·순서·칸은 마음대로 바꿀 수 있다
+# '나' 탭을 처음 열면 보이는 칸들 — 비워 둔 채로 시작하고, 이름·순서·칸은 마음대로 바꿀 수 있다
 ABOUT_DEFAULT = [
     ("기본 정보", "fields", [{"label": k, "value": ""} for k in ("이름", "생일", "사는 곳", "학교 · 일", "MBTI")]),
     ("좋아하는 것", "lists", [{"label": k, "items": []} for k in ("운동", "브랜드", "음식", "음악", "영화 · 드라마", "책", "장소", "캐릭터")]),
@@ -440,7 +437,7 @@ def seed_about(conn):
     conn.execute("INSERT INTO meta (key, value) VALUES ('about_seeded', 1)")
 
 
-# ---------------------------------------------------------------- 한국 시간 (0.15.1)
+# ---------------------------------------------------------------- 한국 시간
 KST_OFFSET = 9 * 3600  # 한국은 UTC보다 9시간 빠르다 (서머타임 없음)
 TIME_COLUMNS = ("created_at", "updated_at", "done_at", "last_used_at")
 ALREADY_KST = {("links", "last_used_at")}  # 처음부터 파이썬에서 한국 시간을 계산해 적던 칸 (links.py)
@@ -478,9 +475,9 @@ def shift_times(conn, seconds, tables=None):
 
 def fix_old_times(conn, server_offset):
     """
-    0.15.0까지 서버 시간대로 적힌 시각을 한국 시간으로 한 번만 옮긴다.
+    서버 시간대로 적혀 있던 옛 시각을 한국 시간으로 한 번만 옮긴다.
     PythonAnywhere(UTC)면 +9시간, 맥(이미 한국 시간)이면 그대로. 옮긴 양은 meta의 kst_shift에 남긴다
-    (예전 버전에서 받은 백업 파일을 되살릴 때도 같은 만큼 옮기기 위해).
+    (옛 백업 파일을 되살릴 때도 같은 만큼 옮기려고).
     서버 일꾼(프로세스)이 여럿이어도 INSERT OR IGNORE가 먼저 성공한 하나만 옮긴다.
     """
     shift = KST_OFFSET - server_offset

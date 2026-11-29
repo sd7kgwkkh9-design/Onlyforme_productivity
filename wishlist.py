@@ -1,5 +1,5 @@
 """
-살 것 — 메모장의 구매 예정 목록 (0.14.2). api.py와 같은 /api 묶음(blueprint)에 붙는다.
+살 것 — 메모장의 구매 예정 목록. api.py와 같은 /api 묶음(blueprint)에 붙는다.
 
   GET    /api/wishlist            목록 (⭐ 꼭 살 것 먼저, 그다음 넣은 순서) + 합계
   POST   /api/wishlist            더하기 {title, price?, url?, starred?, when?}

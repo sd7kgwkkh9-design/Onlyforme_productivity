@@ -31,7 +31,7 @@
 
   --radius: 10px;
   --font: 'Pretendard Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
-  /* 글자 크기 (0.10.0): ⚙ 설정에서 고른 배율. 글씨·여백·간격이 calc(… * var(--fs))로 같이 줄어든다.
+  /* 글자 크기: ⚙ 설정에서 고른 배율. 글씨·여백·간격이 calc(… * var(--fs))로 같이 줄어든다.
      버튼처럼 누르는 칸의 높이(height)는 배율을 쓰지 않아서 작아져도 누르기 편하다. */
   --fs: 1;
 
@@ -62,7 +62,7 @@
     --seg-bg:  #262C36;
     --accent:  #7B93FF;
     --accent-hover: #9FB0FF;
-    --on-accent: #0E1220;   /* 0.14.2: 밝아진 파랑 위에는 어두운 글자가 더 잘 읽힌다 (흰 글자 3.2:1 → 6:1) */
+    --on-accent: #0E1220;   /* 밝은 파랑 위에는 어두운 글자 (흰 글자는 3.2:1, 이건 6:1) */
     --sun:     #FF6E64;
     --sat:     #6FA0FF;
     --danger:  #FF6E64;
@@ -245,14 +245,14 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 }
 .fc .fc-day-sun .fc-daygrid-day-number { color: var(--sun); }
 .fc .fc-day-sat .fc-daygrid-day-number { color: var(--sat); }
-.fc .fc-day-other .fc-daygrid-day-top { opacity: .5; } /* 0.15.0: .38 → .5 (다른 달 날짜도 읽히게) */
+.fc .fc-day-other .fc-daygrid-day-top { opacity: .5; } /* 다른 달 날짜도 읽히게 */
 .fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number { background: var(--accent); color: var(--on-accent); }
 
 /* 일정 칸: 카테고리 색 띠(왼쪽) + 옅은 바탕 */
 .fc .fc-daygrid-event.fc-h-event {
   margin: 1px calc(5px * var(--fs)) 0;
   border: 0; border-radius: 4px;
-  background: color-mix(in srgb, var(--cat, #9AA0AA) 19%, var(--surface));   /* 0.15.3: 15% → 19%, 띠 3 → 4px (카테고리가 한눈에 구분되게) */
+  background: color-mix(in srgb, var(--cat, #9AA0AA) 19%, var(--surface));   /* 카테고리가 한눈에 구분되게 진하게 */
   box-shadow: inset 4px 0 0 var(--cat, #9AA0AA);
 }
 @media (hover: hover) { .fc .fc-daygrid-event.fc-h-event:hover { background: color-mix(in srgb, var(--cat, #9AA0AA) 30%, var(--surface)); } }
@@ -261,7 +261,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   padding: 1px calc(6px * var(--fs)) 1px calc(8px * var(--fs)); overflow: hidden;
   font-size: calc(12.5px * var(--fs)); line-height: 1.45;
 }
-/* 0.15.0: 시간은 보조 글자색보다 한 단계 진하게 (카테고리 색이 섞인 바탕 위라서) */
+/* 시간은 보조 글자색보다 한 단계 진하게 (카테고리 색이 섞인 바탕 위라서) */
 .ev-time { flex: none; color: color-mix(in srgb, var(--ink) 55%, var(--muted)); font-variant-numeric: tabular-nums; }
 /* 칸이 좁을 때(기록지·오른쪽 칸을 둘 다 연 노트북 화면 등)는 시간 대신 제목이 보이게 */
 .fc .fc-daygrid-day-frame { container-type: inline-size; }
@@ -463,7 +463,7 @@ textarea.input { resize: vertical; min-height: 72px; }
 .picker-day.is-range-start { box-shadow: inset 0 0 0 2px var(--accent); }
 .picker-day.is-preview:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); font-weight: 600; }
 
-/* 반복 (0.9.0): 요일 + 매주/격주 + 기간 */
+/* 반복: 요일 + 매주/격주 + 기간 */
 .repeat-box { display: grid; gap: calc(8px * var(--fs)); margin: 0 0 calc(10px * var(--fs)); padding: calc(10px * var(--fs)); border-radius: 10px; background: var(--paper); }
 .repeat-row { display: flex; align-items: center; gap: calc(8px * var(--fs)); flex-wrap: wrap; }
 .repeat-wds { display: flex; gap: calc(3px * var(--fs)); }
@@ -541,7 +541,7 @@ dialog.ask p { margin: 0 0 calc(18px * var(--fs)); font-size: calc(15px * var(--
   background: var(--toast-bg); color: var(--toast-fg); font-size: calc(14px * var(--fs));
   opacity: 0; pointer-events: none;
 }
-.toast.show { opacity: 1; animation: toast-in .4s var(--spring); }   /* 0.15.2: 스프링으로 톡 */
+.toast.show { opacity: 1; animation: toast-in .4s var(--spring); }   /* 스프링으로 톡 */
 .toast[data-kind="error"] { background: var(--danger); }
 @keyframes toast-in {
   from { opacity: 0; transform: translate(-50%, 12px); }
@@ -683,7 +683,7 @@ dialog.ask p { margin: 0 0 calc(18px * var(--fs)); font-size: calc(15px * var(--
 .wk-chip {
   display: grid; gap: 1px;
   padding: calc(5px * var(--fs)) calc(7px * var(--fs)) calc(5px * var(--fs)) calc(9px * var(--fs)); border-radius: 6px;
-  background: color-mix(in srgb, var(--cat) 16%, var(--surface));   /* 0.15.3: 12% → 16%, 띠 3 → 4px */
+  background: color-mix(in srgb, var(--cat) 16%, var(--surface));
   box-shadow: inset 4px 0 0 var(--cat);
   font-size: calc(13px * var(--fs)); line-height: 1.35;
 }
@@ -783,7 +783,7 @@ body.gate {
 .gate-form .input { font-size: calc(16px * var(--fs)); }
 .gate-note, .gate-text { margin: calc(16px * var(--fs)) 0 0; font-size: calc(13px * var(--fs)); color: var(--muted); line-height: 1.6; }
 .gate-text { text-align: left; }
-/* 0.12.0: 패스키로 들어가기 */
+/* 패스키로 들어가기 */
 .gate-passkey { display: inline-flex; align-items: center; justify-content: center; gap: calc(8px * var(--fs)); height: 48px; font-size: calc(16px * var(--fs)); }
 .gate-passkey[hidden] { display: none; }
 .gate-or { display: flex; align-items: center; gap: calc(10px * var(--fs)); margin: calc(18px * var(--fs)) 0 calc(6px * var(--fs)); font-size: calc(12px * var(--fs)); color: var(--faint); }
@@ -854,7 +854,7 @@ body.gate {
 
 /* 글꼴 고르기: <html data-font="...">에 따라 --font만 바꾼다 (글꼴에 없는 글자는 Pretendard로) */
 :root { --font-fallback: 'Pretendard Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif; }
-:root[data-font="suit"]               { --font: 'SUIT Variable', var(--font-fallback); }   /* 0.15.1 */
+:root[data-font="suit"]               { --font: 'SUIT Variable', var(--font-fallback); }
 :root[data-font="wanted-sans"]        { --font: 'Wanted Sans Variable', var(--font-fallback); }
 :root[data-font="spoqa-han-sans-neo"] { --font: 'Spoqa Han Sans Neo', var(--font-fallback); }
 :root[data-font="nanum-square-round"] { --font: 'NanumSquareRound', var(--font-fallback); }
@@ -921,7 +921,7 @@ body.gate {
 .boot-error strong { font-size: calc(16px * var(--fs)); }
 
 /* ==========================================================================
-   7차: 생산성 도구
+   생산성 도구: 메모장 · 띠 · 루틴 · 빠른 입력
    ========================================================================== */
 
 /* ---------- 상단 도구 버튼 (메모장 / 챙기기 / 일기 / 빠른 입력) ---------- */
@@ -991,7 +991,7 @@ body.gate {
 .dday-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dday-chip.is-today { border-color: var(--danger); }
 .dday-chip.is-today .dday-left { color: var(--danger); }
-/* 목표 (0.9.0): 색 점 대신 🎯, 점선 테두리 */
+/* 목표: 색 점 대신 🎯, 점선 테두리 */
 .dday-chip.is-goal { border-style: dashed; border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
 .dday-chip.is-goal::before { display: none; }
 .dday-goal { font-size: calc(14px * var(--fs)); line-height: 1; margin-right: calc(-2px * var(--fs)); }
@@ -1021,7 +1021,7 @@ body.notes-open .notes { display: flex; }
     border-width: 0 1px 0 0; border-radius: 0 16px 16px 0;
     padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
     box-shadow: 0 0 60px -12px var(--shadow);
-    animation: notes-in .36s var(--ease-out);   /* 0.15.2 */
+    animation: notes-in .36s var(--ease-out);
   }
 }
 @keyframes notes-in { from { transform: translateX(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -1066,7 +1066,7 @@ textarea.note-body-input { min-height: max(240px, 46dvh); line-height: 1.7; }
 .note-card-title.is-line { font-weight: 500; }             /* 제목 없는 한 줄 메모 */
 .note-list.compact .note-card { padding: calc(8px * var(--fs)) calc(12px * var(--fs)); }
 
-/* ---------- 기록지 탭 (0.9.0): 전체 | 메모 | 목표 | 할 일 ---------- */
+/* ---------- 메모장 탭 ---------- */
 .notes-tabs {
   display: flex; gap: calc(2px * var(--fs)); margin: calc(2px * var(--fs)) calc(12px * var(--fs)) calc(8px * var(--fs)); padding: calc(3px * var(--fs));
   border-radius: 10px; background: var(--seg-bg);
@@ -1082,7 +1082,10 @@ textarea.note-body-input { min-height: max(240px, 46dvh); line-height: 1.7; }
 
 /* 맨 위 입력칸: 적고 Enter */
 .capture { display: grid; gap: calc(6px * var(--fs)); margin: calc(2px * var(--fs)) 0 calc(14px * var(--fs)); }
-.capture-row { position: relative; display: flex; }
+.capture-row { position: relative; display: flex; gap: calc(6px * var(--fs)); align-items: center; }
+.capture-field { position: relative; display: flex; flex: 1; min-width: 0; }
+.btn.capture-more { flex: none; background: var(--hover); }   /* 손가락으로 쓰는 기기에서도 버튼으로 보이게 */
+@media (hover: hover) { .btn.capture-more:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, var(--hover)); } }
 .capture-input { padding-right: calc(44px * var(--fs)); }
 .capture-add { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); color: var(--accent); }
 .capture-add svg { width: 18px; height: 18px; }
@@ -1157,8 +1160,8 @@ textarea.note-body-input { min-height: max(240px, 46dvh); line-height: 1.7; }
 .done-group > .link-btn { margin-top: calc(8px * var(--fs)); }
 .link-btn.danger { color: var(--danger); }
 
-/* ---------- 루틴 (8차): 일정과 따로. 카테고리 색 대신 루틴 전용 색 하나 + 이모지 ---------- */
-:root { --routine: #0F7B68; } /* 0.15.0: 대비 4.5 이상 */
+/* ---------- 루틴: 일정과 따로. 카테고리 색 대신 루틴 전용 색 하나 + 이모지 ---------- */
+:root { --routine: #0F7B68; } /* 글자로 써도 대비 4.5 이상 */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --routine: #3CCBB4; } }
 :root[data-theme="dark"] { --routine: #3CCBB4; }
 
@@ -1267,7 +1270,7 @@ textarea.note-body-input { min-height: max(240px, 46dvh); line-height: 1.7; }
 @media (hover: hover) { body.is-dragging-event .fc .fc-daygrid-day:hover { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); } }
 .fc .fc-event-mirror { box-shadow: 0 10px 24px -10px var(--shadow); opacity: .95; }
 
-/* Option(Alt)을 누르고 끌기 = 복사 (0.9.0): 원래 일정은 제자리에 보이고, 끄는 일정에 '＋ 복사' 표시 */
+/* Option(Alt)을 누르고 끌기 = 복사: 원래 일정은 제자리에 보이고, 끄는 일정에 '＋ 복사' 표시 */
 body.is-copy-drag .fc-daygrid-event-harness.is-copy-source { visibility: visible !important; }
 body.is-copy-drag .fc-daygrid-event-harness.is-copy-source .fc-event { opacity: .55; }
 body.is-copy-drag, body.is-copy-drag * { cursor: copy !important; }
@@ -1279,7 +1282,7 @@ body.is-copy-drag .fc-event-mirror .ev::after, body.is-copy-drag .fc-event-dragg
 .fc .fc-event.is-copy-pending { opacity: .6; }
 /* 방금 옮기거나 복사한 날짜 칸을 잠깐 반짝임: main.js의 flashDate (Web Animations API) */
 
-/* ---------- 오른쪽 클릭(두 손가락 클릭) 메뉴 (0.9.0) ---------- */
+/* ---------- 오른쪽 클릭(두 손가락 클릭) 메뉴 ---------- */
 .ctx-menu {
   position: fixed; inset: auto; margin: 0;
   min-width: 200px; max-width: 280px; padding: calc(5px * var(--fs));
@@ -1304,7 +1307,7 @@ body.is-copy-drag .fc-event-mirror .ev::after, body.is-copy-drag .fc-event-dragg
 .ctx-item.danger { color: var(--danger); }
 .ctx-hint { font-size: calc(12px * var(--fs)); color: var(--muted); }
 
-/* ---------- 날짜 하나 고르기 창 (0.9.0) ---------- */
+/* ---------- 날짜 하나 고르기 창 ---------- */
 dialog.datepop {
   width: min(340px, calc(100vw - 32px)); padding: calc(16px * var(--fs)) calc(16px * var(--fs)) calc(12px * var(--fs));
   border: 0; border-radius: 16px;
@@ -1335,7 +1338,7 @@ dialog.quick[open] { animation: sheet-in .16s ease-out; }
 .quick-form { display: grid; gap: calc(12px * var(--fs)); }
 .quick-top { display: flex; align-items: center; justify-content: space-between; gap: calc(8px * var(--fs)); flex-wrap: wrap; }
 .quick-heading { margin: 0; font-size: calc(16px * var(--fs)); font-weight: 600; }
-/* [메모][목표][할 일]: 누르면 맨 앞에 기호(- * [])를 넣었다 뺐다 */
+/* [노트][목표][나중에]: 누르면 맨 앞에 기호(- * [])를 넣었다 뺐다 */
 .quick-kinds { display: flex; gap: calc(4px * var(--fs)); }
 .quick-kind {
   height: 28px; padding: 0 calc(10px * var(--fs)); border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
@@ -1390,12 +1393,12 @@ dialog.quick[open] { animation: sheet-in .16s ease-out; }
 /* 아주 좁은 휴대폰(360px 안팎): 상단 버튼 글자가 두 줄로 꺾이지 않게 */
 @media (max-width: 380px) {
   .actions .text-btn { font-size: calc(13px * var(--fs)); padding: 0 calc(6px * var(--fs)); gap: calc(4px * var(--fs)); }
-  /* 0.15.1: 폭이 넓은 글꼴(스포카·나눔스퀘어라운드)에서도 '이번 주'가 한 줄에 들어가게 */
+  /* 폭이 넓은 글꼴(스포카·나눔스퀘어라운드)에서도 '이번 주'가 한 줄에 들어가게 */
   .view-switch .seg-btn { padding: 0 calc(6px * var(--fs)); font-size: calc(13px * var(--fs)); }
 }
 
 /* ==========================================================================
-   날씨 (0.10.0, Open-Meteo · 서울): 오늘부터 일주일 칸에 아이콘 + 최고/최저
+   날씨 (Open-Meteo · 서울): 오늘부터 일주일 칸에 아이콘 + 최고/최저
    ========================================================================== */
 .wx {
   display: inline-flex; align-items: center; gap: calc(2px * var(--fs));
@@ -1421,7 +1424,7 @@ dialog.quick[open] { animation: sheet-in .16s ease-out; }
 @media (hover: hover) { .wx-source:hover { text-decoration: underline; } }
 
 /* ==========================================================================
-   메모 마크다운 (0.10.0, marked + DOMPurify): [보기 | 쓰기]
+   메모 마크다운 (marked + DOMPurify): [보기 | 쓰기]
    ========================================================================== */
 .note-mode-row { display: flex; align-items: center; gap: calc(10px * var(--fs)); flex-wrap: wrap; }
 .note-mode .seg-btn { height: 28px; padding: 0 calc(12px * var(--fs)); font-size: calc(13px * var(--fs)); }
@@ -1454,10 +1457,10 @@ dialog.quick[open] { animation: sheet-in .16s ease-out; }
 .md-view img { max-width: 100%; }
 
 /* ==========================================================================
-   0.11.0 — 인생·올해 목표, 날씨 더하기, 달력 꾸미기, 배경 사진
+   인생·올해 목표, 시간별 날씨, 날짜 스티커, 배경 사진
    ========================================================================== */
 
-/* ⚙ 설정: 배경 사진, 스위치 (0.11.0의 '색 테마'는 0.14.0에서 '테마'로 바꿨다 → 아래 0.14.0) */
+/* ⚙ 설정: 배경 사진, 스위치 (테마는 아래 '테마') */
 .menu-bg { display: flex; gap: calc(6px * var(--fs)); padding: 2px 8px 4px; }
 .menu-bg .btn { flex: 1; }
 .menu-veil { display: flex; margin: 2px 8px 4px; background: var(--paper); }
@@ -1500,7 +1503,7 @@ dialog.quick[open] { animation: sheet-in .16s ease-out; }
 .goal-li.is-life .goal-main { padding-left: calc(12px * var(--fs)); }
 .goal-li.is-life .goal-title::before { content: '🧭'; }
 .goal-li.is-year .goal-title::before { display: none; }
-.goal-li.is-year .goal-main { padding-left: 0; } /* 0.15.0: 적어 두기 목표도 체크 대신 🎯 */
+.goal-li.is-year .goal-main { padding-left: 0; } /* 적어 두기 목표도 체크 대신 🎯 */
 .goal-li > .goal-main:first-child { padding-left: calc(12px * var(--fs)); }
 .goal-li.is-nested { margin-left: calc(22px * var(--fs)); background: var(--surface); }
 .goal-emoji { flex: none; display: grid; place-items: center; width: 40px; font-size: calc(17px * var(--fs)); }
@@ -1559,7 +1562,7 @@ dialog.quick[open] { animation: sheet-in .16s ease-out; }
 .wk-time .wx-ev { margin-left: calc(6px * var(--fs)); font-weight: 500; }
 .item-meta .wx-ev { padding-left: calc(8px * var(--fs)); }
 
-/* ---------- 달력 꾸미기: 날짜 스티커 (형광펜은 0.14.0에서 뺐다) ---------- */
+/* ---------- 달력 꾸미기: 날짜 스티커 ---------- */
 .day-sticker { flex: none; font-size: calc(15px * var(--fs)); line-height: 1; }
 .fc .fc-daygrid-day-top .day-sticker { order: -1; align-self: center; margin-left: calc(3px * var(--fs)); }
 .fc .fc-daygrid-day-top { align-items: center; }
@@ -1597,7 +1600,7 @@ dialog.decor .menu-label { margin-left: 0; margin-right: 0; }
 .decor-foot .spacer { flex: 1; }
 
 /* ==========================================================================
-   0.12.0 — 보기 전용 공유 화면, 공유·구독·위젯 창, 패스키
+   보기 전용 공유 화면, 공유·구독·위젯 창, 패스키
    ========================================================================== */
 
 /* ---------- 보기 전용 공유 화면 (/v/<토큰>) ---------- */
@@ -1707,7 +1710,7 @@ dialog.links[open], dialog.security[open] { display: flex; flex-direction: colum
 .sec-switch[disabled] { opacity: .55; }
 
 /* ==========================================================================
-   0.13.0 — 메모장·급한 할 일·습관·잠금·시간표·기념일·프로젝트
+   메모장·급한 할 일·습관·잠금·시간표·기념일·프로젝트
    ========================================================================== */
 
 /* ---------- 메모장: 탭 다섯 개 ---------- */
@@ -2006,7 +2009,7 @@ body.is-leaving > *:not(.toast) { visibility: hidden !important; }
 mark.k-project { background: color-mix(in srgb, #7C5CD6 22%, transparent); }
 
 /* ==========================================================================
-   0.14.0 — 챙기기, 테마, 일기, 검색, 백업
+   챙기기, 테마, 일기, 검색, 백업, 나, 살 것
    ========================================================================== */
 
 /* ---------- 챙기기 메뉴: 루틴 · 습관 · 기념일 ---------- */
@@ -2023,12 +2026,11 @@ mark.k-project { background: color-mix(in srgb, #7C5CD6 22%, transparent); }
 /* 휴대폰: 상단 두 번째 줄에 검색이 들어가서 🔒 버튼은 뺀다 (⚙ 설정의 '지금 잠그기'는 그대로. 휴대폰은 기기 잠금이 있다) */
 @media (max-width: 640px) { #btn-lock { display: none; } }
 
-/* ---------- 테마 (0.14.0): VS Code 같은 에디터 테마의 색 ----------
+/* ---------- 테마: VS Code 같은 에디터 테마의 색 ----------
    ⚙ 설정 → 테마. '밝을 때 테마'와 '어두울 때 테마'를 따로 고르고, 지금 밝은지 어두운지(시스템·라이트·다크)에 따라
    settings.js(+ 첫 화면 전에는 _head.html)가 <html data-palette="…">를 붙인다. 기본 테마(만년필 파랑)는 data-palette가 없다.
-   0.11.0의 '색 테마'(포인트 색 6가지 + 나만의 색)는 이걸로 바꿨다.
    색 값은 각 테마의 공식 팔레트에서 가져왔다 (README 6장의 오픈소스 표). 바탕·선·눌림 색 몇 개만 팔레트 색 사이에서 골랐다.
-   0.14.2: 글자가 잘 보이게 색상(hue)은 그대로 두고 밝기만 옮겨 대비를 올렸다 — 본문 7:1, 보조 글자·포인트·일요일 4.5:1 이상, 옅은 글자 3:1 이상 (WCAG).
+   글자가 잘 보이게 색상(hue)은 그대로 두고 밝기만 옮겨 대비를 맞췄다 — 본문 7:1, 보조 글자·포인트·일요일 4.5:1 이상, 옅은 글자 3:1 이상 (WCAG).
    [data-swatch]는 테마 고르는 창의 미리보기 칸 — 같은 변수를 그 칸 안에서만 쓴다. */
 [data-swatch="light"] {
   --paper: #F4F6F9; --surface: #FFFFFF; --ink: #1A2130; --muted: #555D72; --line: #C7CBD2; --accent: #2347C8; --on-accent: #FFFFFF; --sun: #C5322D; --routine: #0F7F6C;
@@ -2288,7 +2290,7 @@ dialog.themes::backdrop { background: var(--backdrop); }
 .theme-name .check { margin-left: auto; color: var(--accent); font-weight: 700; }
 /* 미리보기: 그 테마의 바탕 위에 작은 달력 카드 */
 .theme-card > * { min-width: 0; }
-.theme-swatch { /* 0.14.2: 예전 이름 .swatch는 카테고리 색 고르기와 겹쳐서 색 칸이 커다란 빈 상자로 보였다 */ display: grid; grid-template-columns: 1.4fr 1fr; gap: 6px; width: 100%; height: 64px; padding: 7px; border-radius: 8px; background: var(--paper); border: 1px solid var(--line); }
+.theme-swatch { /* .swatch는 카테고리 색 칸이 쓴다 (겹치면 빈 상자로 보인다) */ display: grid; grid-template-columns: 1.4fr 1fr; gap: 6px; width: 100%; height: 64px; padding: 7px; border-radius: 8px; background: var(--paper); border: 1px solid var(--line); }
 .swatch-card { display: grid; align-content: start; gap: 5px; padding: 7px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); }
 .swatch-card i { display: block; height: 4px; border-radius: 2px; background: var(--ink); opacity: .85; }
 .swatch-card i:nth-child(2) { width: 70%; background: var(--muted); }
@@ -2303,7 +2305,7 @@ dialog.themes::backdrop { background: var(--backdrop); }
 .menu-theme-now { margin-left: auto; font-size: calc(12px * var(--fs)); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
 
 
-/* ---------- 일기 (0.14.0): 하루 화면 맨 아래, 쓰는 화면, 모아 보기, 달력의 작은 점 ---------- */
+/* ---------- 일기: 하루 화면 맨 아래, 쓰는 화면, 모아 보기, 달력의 작은 점 ---------- */
 .diary-day { margin-top: calc(18px * var(--fs)); }
 .diary-day.is-empty { display: flex; justify-content: center; }
 .diary-write {
@@ -2328,7 +2330,7 @@ dialog.themes::backdrop { background: var(--backdrop); }
 }
 .diary-editor { display: grid; gap: calc(10px * var(--fs)); }
 .diary-mood-row { display: grid; gap: calc(4px * var(--fs)); }
-.diary-moods { display: grid; grid-template-columns: repeat(9, minmax(0, 38px)); gap: 4px; }   /* 0.15.3: 18가지 → 9개씩 두 줄 */
+.diary-moods { display: grid; grid-template-columns: repeat(9, minmax(0, 38px)); gap: 4px; }   /* 9개씩 두 줄 */
 .diary-mood-btn {
   width: 100%; height: auto; aspect-ratio: 1; padding: 0; border: 1px solid transparent; border-radius: 10px; background: none;
   font-size: calc(20px * var(--fs)); line-height: 1; filter: grayscale(.35); opacity: .75;
@@ -2368,7 +2370,7 @@ textarea.diary-text {
 #btn-diary[aria-expanded="true"] { background: var(--hover); }
 
 
-/* ---------- 검색 (0.14.0): 화면 위쪽에 뜨는 창 ---------- */
+/* ---------- 검색: 화면 위쪽에 뜨는 창 ---------- */
 dialog.search {
   width: min(640px, calc(100vw - 24px)); max-height: min(76dvh, 680px); margin: 9vh auto auto; padding: 0;
   border: 0; border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: 0 30px 70px -24px var(--shadow);
@@ -2406,12 +2408,12 @@ dialog.search::backdrop { background: var(--backdrop); }
 .search-more { margin: 2px calc(10px * var(--fs)) 0; font-size: calc(12px * var(--fs)); color: var(--faint); }
 @media (max-width: 640px) { dialog.search { margin-top: max(12px, env(safe-area-inset-top)); max-height: calc(100dvh - 24px); } }
 
-/* ---------- 백업 · 되살리기 (0.14.0) ---------- */
+/* ---------- 백업 · 되살리기 ---------- */
 dialog.backup .sec-block > .btn { justify-self: start; }
 dialog.backup a.btn { text-decoration: none; }
 
 
-/* ---------- 0.14.2: D-day 강조 — 7일 이내 꽉 찬 색, 14일 이내 테두리·숫자, 그보다 멀면 차분하게 ----------
+/* ---------- D-day 강조 — 7일 이내 꽉 찬 색, 14일 이내 테두리·숫자, 그보다 멀면 차분하게 ----------
    --dd = 그 칩의 색 (일정은 카테고리 색, 목표는 포인트 색, 기념일은 분홍).
    꽉 찬 'D-3' 표는 그 색에 글자색(--ink)을 섞어서 만든다: 라이트 테마에선 진해지고 다크 테마에선 밝아져서 위의 바탕색 글자가 늘 잘 읽힌다. */
 .dday-chip { --dd: var(--cat, var(--accent)); }
@@ -2433,22 +2435,22 @@ dialog.backup a.btn { text-decoration: none; }
 @media (hover: hover) { .dday-chip.is-near:hover { background: color-mix(in srgb, var(--dd) 26%, var(--surface)); } }
 .dday-chip.is-goal.is-near, .dday-chip.is-goal.is-soon { border-style: dashed; }
 
-/* 습관 칩: 이모지 + 이름 + 횟수 (0.14.2) */
+/* 습관 칩: 이모지 + 이름 + 횟수 */
 .habit-name { font-weight: 500; max-width: 8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .habit-num:empty { display: none; }
 
-/* 챙기기 자리 (0.14.2): 넓은 화면은 '빠른 입력' 오른쪽, 휴대폰은 빠른 입력이 오른쪽 아래 + 버튼이라 위 줄 '일기' 옆에
+/* 챙기기 자리: 넓은 화면은 '빠른 입력' 오른쪽, 휴대폰은 빠른 입력이 오른쪽 아래 + 버튼이라 위 줄 '일기' 옆에
    (휴대폰 아래 줄은 검색·보기·카테고리·공유·설정으로 이미 꽉 찬다) */
 #btn-care-m { display: none; }
 @media (max-width: 640px) { #btn-care { display: none; } #btn-care-m { display: inline-flex; } }
 @media (max-width: 380px) { #btn-prev, #btn-next { width: 30px; min-width: 30px; } .topbar { padding-inline: 10px; } }
 
-/* 잠그기 버튼 하나만 (0.14.2): 컴퓨터는 위의 🔒, 휴대폰은 ⚙ 메뉴의 '지금 잠그기' */
+/* 잠그기 버튼 하나만: 컴퓨터는 위의 🔒, 휴대폰은 ⚙ 메뉴의 '지금 잠그기' */
 @media (min-width: 641px) { .menu-lock-now { display: none !important; } }
 
 
-/* ---------- 0.14.2: 메모장의 '나' (aboutme.js) ---------- */
-/* 탭 7개 (0.14.2: + 나, 살 것): 글자 길이만큼 나눠 가진다 (짧은 '나'는 좁게) */
+/* ---------- 메모장의 '나' (aboutme.js) ---------- */
+/* 탭 7개: 글자 길이만큼 나눠 가진다 (짧은 '나'는 좁게) */
 .notes-tab { flex: 1 1 auto; font-size: calc(12.5px * var(--fs)); padding: 0 calc(3px * var(--fs)); gap: calc(2px * var(--fs)); letter-spacing: -.02em; }
 .about-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(14px * var(--fs)); padding-bottom: calc(8px * var(--fs)); }
 .about-intro { margin: 0; color: var(--muted); font-size: calc(13px * var(--fs)); line-height: 1.5; }
@@ -2506,7 +2508,7 @@ textarea.about-text {
 textarea.about-text:focus { outline: none; border-color: var(--accent); }
 .about-sec.is-text .about-body { margin-top: 2px; }
 
-/* ---------- 0.14.2: 메모장의 '살 것' (wishlist.js) ---------- */
+/* ---------- 메모장의 '살 것' (wishlist.js) ---------- */
 .wish-wrap { display: grid; grid-template-columns: minmax(0, 1fr); }
 .wish-summary { margin: 0 0 calc(8px * var(--fs)); color: var(--muted); font-size: calc(13px * var(--fs)); font-variant-numeric: tabular-nums; }
 .wish-summary-star { display: block; color: var(--ink); font-weight: 600; }
@@ -2538,22 +2540,22 @@ textarea.about-text:focus { outline: none; border-color: var(--accent); }
 .wish-form-buttons { display: flex; align-items: center; gap: 6px; }
 .wish-form-buttons .spacer { flex: 1; }
 
-/* 할 일 지우기 (0.14.2): 체크 대신 × — 마우스를 올렸을 때(휴대폰은 늘) 보인다 */
+/* 할 일 지우기 × — 마우스를 올렸을 때(휴대폰은 늘) 보인다 */
 .todo-delete { color: var(--faint); opacity: 0; }
 .todo-li:hover .todo-delete, .todo-li:focus-within .todo-delete { opacity: 1; }
 @media (hover: none) { .todo-delete { opacity: .8; } }
 @media (hover: hover) { .todo-delete:hover { color: var(--danger); } }
 .todo-li.no-check { padding-left: calc(10px * var(--fs)); }
 
-/* 카테고리 순서 바꾸기 (0.14.3): 미분류는 위 목록에 따로, 나머지는 ≡ 손잡이 */
+/* 카테고리 순서 바꾸기: 미분류는 위 목록에 따로, 나머지는 ≡ 손잡이 */
 .cat-list:has(+ .cat-sortable) { margin-bottom: 0; }
 .cat-sortable .cat-row:has(.drag-handle) { grid-template-columns: 32px 14px 1fr auto; gap: calc(10px * var(--fs)); background: var(--surface); }
 .cat-sortable .cat-row .drag-handle { width: 32px; height: 40px; margin-left: -6px; }
 .cat-sortable + .list-hint { margin: calc(8px * var(--fs)) 0 calc(18px * var(--fs)); }
 
-/* 0.14.0 끝 */
+/* 챙기기·테마·일기·검색·백업·나·살 것 끝 */
 
-/* ========== 0.15.0 ========== */
+/* ========== 단축키 창 · 올해 목표 카드 · 끌어서 놓기 메뉴 · 윈도우 스크롤바 ========== */
 
 /* 단축키 목록 (shortcuts.js) — 키보드가 없는 휴대폰에서는 메뉴에서 숨긴다 */
 @media (hover: none), (max-width: 640px) { .menu-shortcuts { display: none !important; } }
@@ -2585,7 +2587,7 @@ dialog.shortcuts::backdrop { background: var(--backdrop); }
 .dday-chip.is-year .year-name { color: color-mix(in srgb, var(--accent) 80%, var(--ink)); font-size: calc(12px * var(--fs)); font-weight: 800; letter-spacing: .01em; }
 .dday-chip.is-year .year-goal { border-left-color: color-mix(in srgb, var(--accent) 25%, var(--line)); font-weight: 600; }
 
-/* 끌어서 놓기 (0.15.0): 놓은 뒤 고르는 메뉴, 오른쪽 칸 ↔ 달력 */
+/* 끌어서 놓기: 놓은 뒤 고르는 메뉴, 오른쪽 칸 ↔ 달력 */
 .ctx-menu.is-choice { min-width: 168px; }
 .ctx-menu.is-choice .ctx-item:first-of-type { font-weight: 700; }
 .ctx-menu.is-choice .ctx-item:focus { background: var(--hover); outline: none; }
@@ -2597,12 +2599,12 @@ dialog.shortcuts::backdrop { background: var(--backdrop); }
 .item-li[draggable="true"], .routine-logs li[draggable="true"] { cursor: grab; }
 .item-li.is-dragging, .routine-logs li.is-dragging { opacity: .45; }
 
-/* 윈도우 스크롤바 (0.15.0, _head.html이 <html data-os="win">을 붙인다): 굵은 회색 막대 대신 얇게, 테마 색으로 */
+/* 윈도우 스크롤바 (_head.html이 <html data-os="win">을 붙인다): 굵은 회색 막대 대신 얇게, 테마 색으로 */
 :root[data-os="win"] * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent; }
 
-/* 0.15.0 끝 */
+/* 단축키 · 끌어서 놓기 끝 */
 
-/* ========== 0.15.2 ========== */
+/* ========== 자동 백업 목록 · 보기 버튼 받침 ========== */
 /* 자동 백업 목록 */
 .backup-auto { display: grid; gap: calc(6px * var(--fs)); }
 .backup-auto > .text-btn { justify-self: start; }
@@ -2629,9 +2631,9 @@ dialog.shortcuts::backdrop { background: var(--backdrop); }
 .view-switch { view-transition-name: view-switch; }
 ::view-transition-old(view-switch) { display: none; }
 ::view-transition-new(view-switch) { animation: none; }
-/* 0.15.2 끝 */
+/* 자동 백업 · 보기 버튼 끝 */
 
-/* ========== 0.15.3 ========== */
+/* ========== 카테고리 색 · 일정 창 메모 · 연도 고르기 · 반복하는 일 · 메모장 '자세히' ========== */
 .swatches { gap: calc(7px * var(--fs)); max-width: calc(7 * 35px * var(--fs)); }   /* 12색 + 직접 고르기 = 7개씩 두 줄 */
 .cat-tools { display: flex; align-items: center; justify-content: space-between; gap: calc(8px * var(--fs)); flex-wrap: wrap; margin-top: calc(10px * var(--fs)); }
 .cat-tools .list-hint { margin: 0; text-align: left; flex: 1 1 220px; }
@@ -2682,13 +2684,13 @@ dialog.shortcuts::backdrop { background: var(--backdrop); }
   .repeat-range-row > span { justify-self: center; color: var(--muted); }
 }
 .repeat-empty p { margin: 0; }
-/* 0.15.3 끝 */
+/* 카테고리 색 · 반복하는 일 끝 */
 
 /* ==========================================================================
-   0.12.1 — 부드럽게 (점검 패치)  ·  0.15.2 — 애플 앱 느낌으로 한 번 더 (곡선·스프링·시트·반투명 메뉴)
+   움직임: 곡선 · 스프링 · 창과 시트 · 반투명 메뉴 · 눌림
    ========================================================================== */
 
-/* ---------- 움직임 곡선 (0.15.2) ----------
+/* ---------- 움직임 곡선 ----------
    ease-out  : 빨리 출발해서 천천히 멈춘다 (애플 앱의 기본 느낌). 기본 ease-out보다 끝이 훨씬 부드럽다
    ease-in   : 닫힐 때 — 천천히 출발해서 빨리 사라진다
    ease-sheet: 아이폰에서 아래 시트가 올라오는 곡선
@@ -2716,15 +2718,15 @@ html { -webkit-tap-highlight-color: transparent; }
 .notes-tab, .share-choice, .lk-cat, .theme-card {
   transition-property: background-color, border-color, color, box-shadow, opacity, scale;
   transition-duration: .12s, .12s, .12s, .12s, .12s, .36s;
-  transition-timing-function: ease, ease, ease, ease, ease, var(--spring);   /* 0.15.2: 손을 떼면 스프링으로 톡 돌아온다 */
+  transition-timing-function: ease, ease, ease, ease, ease, var(--spring);   /* 손을 떼면 스프링으로 톡 돌아온다 */
 }
 :is(.btn, .icon-btn, .text-btn, .seg-btn, .dday-chip, .routine-chip, .goal-step, .decor-sticker, .theme-card):active:not(:disabled) { scale: .96; transition-duration: .12s, .12s, .12s, .12s, .12s, .08s; }
 :is(.menu-choice, .share-choice, .notes-tab):active { scale: .985; transition-duration: .12s, .12s, .12s, .12s, .12s, .08s; }
 
 /* ---------- 창(dialog)과 메뉴(popover)가 부드럽게 열리고 닫히기 ----------
    @starting-style(열릴 때의 시작 모습) + transition-behavior: allow-discrete(닫힐 때 display가 바로 꺼지지 않게).
-   크롬 117+, 사파리 17.5+. 지원하지 않는 브라우저에서는 예전처럼 바로 열리고 닫힌다. */
-/* 0.15.2: 열릴 때는 살짝 작은 데서 스프링으로 커지며(맥의 창처럼), 닫힐 때는 짧고 빠르게 */
+   크롬 117+, 사파리 17.5+. 지원하지 않는 브라우저에서는 그냥 바로 열리고 닫힌다. */
+/* 열릴 때는 살짝 작은 데서 스프링으로 커지며(맥의 창처럼), 닫힐 때는 짧고 빠르게 */
 dialog {
   transition: opacity .2s var(--ease-out), translate .34s var(--spring), scale .34s var(--spring),
               display .34s allow-discrete, overlay .34s allow-discrete;
@@ -2751,14 +2753,14 @@ dialog:not([open])::backdrop { transition-duration: .14s; }
     dialog.sheet[open] { opacity: 1; scale: 1; translate: 0 100%; }
   }
 }
-/* 예전 '열릴 때만' 애니메이션은 위 전환과 겹치지 않게 끈다 */
+/* 위쪽의 '열릴 때만' 애니메이션은 이 전환과 겹치니 끈다 */
 dialog.sheet[open], dialog.datepop[open], dialog.quick[open] { animation: none; }
 
 .settings-menu, .jump-menu, .ctx-menu[popover] {
   transition: opacity .16s var(--ease-out), translate .24s var(--ease-out), scale .24s var(--ease-out),
               display .24s allow-discrete, overlay .24s allow-discrete;
 }
-.settings-menu { transform-origin: top right; }   /* 0.15.2: 누른 버튼 쪽에서 펼쳐진다 */
+.settings-menu { transform-origin: top right; }   /* 누른 버튼 쪽에서 펼쳐진다 */
 .jump-menu, .ctx-menu[popover] { transform-origin: top left; }
 .settings-menu:not(:popover-open), .jump-menu:not(:popover-open), .ctx-menu[popover]:not(:popover-open) {
   opacity: 0; translate: 0 -2px; scale: .98; transition-duration: .1s;
@@ -2767,9 +2769,9 @@ dialog.sheet[open], dialog.datepop[open], dialog.quick[open] { animation: none; 
   .settings-menu:popover-open, .jump-menu:popover-open, .ctx-menu[popover]:popover-open { opacity: 0; translate: 0 -4px; scale: .96; }
 }
 
-/* ---------- 반투명 메뉴 (0.15.2) ----------
+/* ---------- 반투명 메뉴 ----------
    맥·아이폰의 메뉴처럼 뒤가 흐리게 비친다. 바탕을 88%(어두운 테마는 90% + 뒤를 어둡게) 칠해서,
-   뒤에 밝은 배경 사진이 있어도 보조 글자 대비가 4.5:1 아래로 떨어지지 않게 했다 (흐림을 못 쓰는 브라우저는 예전처럼 불투명) */
+   뒤에 밝은 배경 사진이 있어도 보조 글자 대비가 4.5:1 아래로 떨어지지 않게 했다 (흐림을 못 쓰는 브라우저는 불투명) */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .settings-menu, .jump-menu, .ctx-menu {
     background: color-mix(in srgb, var(--surface) 88%, transparent);
@@ -2796,12 +2798,12 @@ dialog.sheet[open], dialog.datepop[open], dialog.quick[open] { animation: none; 
 
 /* ---------- 스크롤 ----------
    창 안을 끝까지 스크롤해도 뒤의 화면이 같이 스크롤되거나 튕기지 않게 (overscroll-behavior)
-   (scrollbar-gutter로 막대 자리를 미리 비워 두는 것도 해 봤지만, 윈도우에서 좁은 하루 칸의 글자가 더 잘려서 뺐다) */
+   scrollbar-gutter는 쓰지 않는다 (윈도우에서 좁은 하루 칸의 글자가 더 잘린다) */
 .sheet-body, .notes-body, .lk-body, .settings-menu { overscroll-behavior: contain; }
 
 /* ---------- 글 줄바꿈: 마지막 줄에 한 단어만 남는 것을 줄인다 (지원하는 브라우저만) ---------- */
 /* 줄임표(…)로 한 줄에 자르는 글자(white-space: nowrap)는 그대로 둔다: 'text-wrap: pretty'는 줄바꿈을 다시 켜 버리므로
-   모양만 정하는 text-wrap-style을 쓴다 (0.12.1 점검 중 발견 — 휴대폰 달력의 일정 제목이 두 줄로 늘어났었다) */
+   모양만 정하는 text-wrap-style을 쓴다 (점검 중 발견 — 휴대폰 달력의 일정 제목이 두 줄로 늘어났었다) */
 p, li, .item-title, .goal-title { text-wrap-style: pretty; }
 
 /* ---------- 첫 화면이 덜컹거리지 않게 (레이아웃 흔들림 줄이기) ----------
@@ -2809,7 +2811,7 @@ p, li, .item-title, .goal-title { text-wrap-style: pretty; }
 .month-title { min-height: calc(28px * var(--fs)); }
 
 /* ==========================================================================
-   인쇄 / PDF로 저장 (0.10.0): 지금 보이는 달력(월간·주간)만, 가로 A4 한 장
+   인쇄 / PDF로 저장: 지금 보이는 달력(월간·주간)만, 가로 A4 한 장
    ========================================================================== */
 @media print {
   @page { size: A4 landscape; margin: 10mm; }
@@ -2838,7 +2840,7 @@ p, li, .item-title, .goal-title { text-wrap-style: pretty; }
   .week, .week[data-layout="row"] { overflow: visible !important; }
   .week-track.row { min-width: 0 !important; width: 100% !important; height: auto !important; min-height: 140mm; }
   .week-track.col { min-height: 0 !important; }
-  /* 0.11.0: 배경 사진은 인쇄하지 않는다 (잉크·가독성). 스티커는 그대로 나온다 */
+  /* 배경 사진은 인쇄하지 않는다 (잉크·가독성). 스티커는 그대로 나온다 */
   #calendar, .week { background-image: none !important; }
   .wk-col { min-width: 0 !important; overflow: visible !important; }
 }

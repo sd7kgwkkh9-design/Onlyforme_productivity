@@ -11,10 +11,10 @@
 //   그 밖      : 다른 파일이 이 창에 그리는 화면 (routines.js의 루틴 편집, habits.js·annivs.js, diary.js의 일기 모아 보기) → showView()
 //
 // 하루 화면: 위에는 일정, 그 아래에 '오늘의 루틴'(그날의 루틴 기록)이 따로 보인다.
-// 0.13.0: 맨 위에 그날의 기념일(🎂 엄마 생신), 시간표의 수업은 보기 설정에 따라 일정 위(같이) 또는 아래(아래)에.
+// 맨 위에 그날의 기념일(🎂 엄마 생신), 시간표의 수업은 보기 설정에 따라 일정 위(같이) 또는 아래(아래)에.
 //         일정 입력 창에 '프로젝트'와 '⚡ 급한 할 일'이 생겼다.
 // 맨 아래(고정)에는 루틴 버튼 줄이 있고, 누르면 시간·메모만 적는 작은 기록 창이 열린다 (routines.js).
-// 일정·루틴 기록을 두 손가락 클릭(오른쪽 클릭)하면 메뉴가 뜬다 (0.9.0, 메뉴 내용은 main.js가 정한다).
+// 일정·루틴 기록을 두 손가락 클릭(오른쪽 클릭)하면 메뉴가 뜬다 (메뉴 내용은 main.js가 정한다).
 
 import { api } from './api.js';
 import { MultiDatePicker } from './datepicker.js';
@@ -29,9 +29,8 @@ import { diaryEditor, diarySection } from './diary.js';
 import { decorateTimed, weatherLine } from './weather.js';
 import { classSection, displayMode } from './timetable.js';
 
-// 카테고리 색 12가지 (0.15.3, 예전 8가지): 색상환을 고르게 돌되, 이웃한 색끼리는 밝기도 다르게 해서 한눈에 구분되게 했다.
-// 고른 방법: OKLab(사람 눈에 고르게 느껴지는 색 공간)에서 두 색 사이 거리가 가장 가까운 쌍도 0.108 — 예전 8색의 0.074보다 멀다.
-// 적록색약 눈으로 흉내 내 봐도 예전보다 덜 겹친다. 순서: 빨강 주황 노랑 연두 초록 청록 하늘 파랑 보라 자홍 분홍 갈색
+// 카테고리 색 12가지. 색상환을 고르게 돌되 이웃한 색끼리는 밝기도 다르게 했다.
+// OKLab 거리로 가장 가까운 두 색도 0.108 이상 (tests/test_v0153.py가 0.1 넘는지 확인한다).
 const PALETTE = ['#E23439', '#F7791A', '#E8B616', '#94CD2B', '#258D48', '#12A7A7', '#4EB8E9', '#3969D9', '#9F5CED', '#BF2DA9', '#F68DC1', '#A87346'];
 const COLOR_NAMES = ['빨강', '주황', '노랑', '연두', '초록', '청록', '하늘', '파랑', '보라', '자홍', '분홍', '갈색'];
 // '골고루 나누기'와 새 카테고리의 기본 색 순서: 앞에서부터 몇 개를 써도 서로 가장 멀다 (파랑 → 빨강 → 연두 → 초록 → …)
@@ -44,9 +43,9 @@ const shared = {
   onDataChanged: async () => {},
   onItemMenu: null,     // (event, occurrence, sheet) — 일정을 오른쪽 클릭했을 때 (main.js)
   onLogMenu: null,      // (event, log, sheet)        — 루틴 기록을 오른쪽 클릭했을 때
-  onEditClass: () => {}, // (blockId) — 하루 화면의 수업 → 시간표에서 고치기 (0.13.0)
-  onOpenAnnivs: () => {}, // 기념일 창 (0.13.0)
-  onOpenRepeats: () => {}, // 반복하는 일 창 (0.15.3)
+  onEditClass: () => {}, // (blockId) — 하루 화면의 수업 → 시간표에서 고치기
+  onOpenAnnivs: () => {}, // 기념일 창
+  onOpenRepeats: () => {}, // 반복하는 일 창
 };
 
 export function configureSheets({ onDataChanged, onItemMenu = null, onLogMenu = null, onEditClass = () => {}, onOpenAnnivs = () => {}, onOpenRepeats = () => {} }) {
@@ -171,8 +170,8 @@ export class Sheet {
   //   render(sheet)   : 화면을 그린다 (sheet.setHead / setBody / setFoot 사용)
   //   refresh(sheet)  : 다른 기기에서 바뀐 내용이 들어왔을 때 (없으면 그대로 둔다)
   //   returnTo        : 뒤로(←)를 누르면 돌아갈 곳 ('day' 등). 없으면 창을 닫는다.
-  //   onBack(sheet)   : (0.14.0) 뒤로(←)를 누르면 returnTo 대신 이걸 부른다 (일기 모아 보기 → 목록으로)
-  //   onLeave()       : (0.14.0) 다른 화면으로 가기 전에 마무리 (일기의 마지막 글자 저장)
+  //   onBack(sheet)   : 뒤로(←)를 누르면 returnTo 대신 이걸 부른다 (일기 모아 보기 → 목록으로)
+  //   onLeave()       : 다른 화면으로 가기 전에 마무리 (일기의 마지막 글자 저장)
   async showView(name, view) {
     await this.leave();
     this.form = null;
@@ -200,7 +199,7 @@ export class Sheet {
   async renderDay({ keepContent = true } = {}) {
     const date = this.day;
     this.setHead(formatLong(date), date === todayStr() ? '오늘' : '');
-    // 0.12.1: 다른 날짜로 바꿀 때도 '불러오는 중'으로 비우지 않고, 보던 목록을 흐리게 둔 채 새 내용으로 바꾼다
+    // 다른 날짜로 바꿀 때도 '불러오는 중'으로 비우지 않고, 보던 목록을 흐리게 둔 채 새 내용으로 바꾼다
     // (미리 받아 둔 날짜는 바로 바뀌어서 흐려지는 것도 보이지 않는다 — api.js의 기억해 두기, main.js의 미리 받기)
     const hasList = this.bodyEl.querySelector('.item-list, .empty, .routine-day, .tt-day');
     if (!hasList) this.loading();
@@ -215,7 +214,7 @@ export class Sheet {
     let repeats;
     let diary;
     try {
-      // 일정 + 루틴 기록 + 루틴 버튼 + 꾸밈 + (0.13.0) 수업 + 기념일 + (0.14.0) 일기를 한 번에
+      // 일정 + 루틴 기록 + 루틴 버튼 + 꾸밈 + 수업 + 기념일 + 일기를 한 번에
       ({ items: list, logs, routines, mark, classes = [], annivs = [], diary = null, repeats = [] } = await api.day(date));
       setMarks(mark ? [mark] : [], date, addDays(date, 1), diary ? [diary] : []);
     } catch (e) {
@@ -225,7 +224,7 @@ export class Sheet {
     if (this.view !== 'day' || this.day !== date) return; // 그 사이 다른 화면으로 바뀌었으면 무시
     this.bodyEl.classList.remove('is-busy');
 
-    // 0) 기념일 (0.13.0) · 시간표의 수업 (보기 설정: 같이 = 일정 위, 아래 = 일정 아래, 따로 = 안 보임)
+    // 0) 기념일 · 시간표의 수업 (보기 설정: 같이 = 일정 위, 아래 = 일정 아래, 따로 = 안 보임)
     const mode = displayMode();
     const shownClasses = mode === 'only' ? [] : classes;
     const annivLine = annivs.length
@@ -233,7 +232,7 @@ export class Sheet {
           type: 'button', class: 'anniv-chip', title: '기념일 — 눌러서 기념일 창 열기', onclick: () => shared.onOpenAnnivs(),
         }, `${a.emoji} ${a.title}${a.label ? ` ${a.label}` : ''}`)))
       : null;
-    // 0.15.3: 반복하는 일 — 기념일 줄 아래에 '🗑️ 분리수거 · 9:00' 이름표, 누르면 반복 창에서 고친다
+    // 반복하는 일 — 기념일 줄 아래에 '🗑️ 분리수거 · 9:00' 이름표, 누르면 반복 창에서 고친다
     const repeatLine = repeats.length
       ? el('div', { class: 'repeat-line' }, repeats.map((r) => el('button', {
           type: 'button', class: 'repeat-chip', title: `${r.label}${r.memo ? ` · ${r.memo}` : ''} — 눌러서 고치기`, onclick: () => shared.onOpenRepeats(r.id),
@@ -270,7 +269,7 @@ export class Sheet {
           toCalendar: this.kind === 'pane',
         })
       : null;
-    // 맨 위: 그날 서울 날씨(오늘부터 일주일만) + 스티커 / 맨 아래: 일기 (0.14.0)
+    // 맨 위: 그날 서울 날씨(오늘부터 일주일만) + 스티커 / 맨 아래: 일기
     this.setBody(this.dayTop(date, mark), annivLine, repeatLine,
       mode === 'with' ? classDay : null, ...schedule, mode === 'below' ? classDay : null, routineDay,
       diarySection({ date, diary, onOpen: () => this.showDiary(date) }));
@@ -290,7 +289,7 @@ export class Sheet {
     );
   }
 
-  // 일기 쓰는 화면 (0.14.0). 뒤로·완료를 누르면 그날 화면으로
+  // 일기 쓰는 화면. 뒤로·완료를 누르면 그날 화면으로
   async showDiary(date) {
     this.day = date;
     await this.showView('diary', diaryEditor({ date, onChanged: dataChanged, returnTo: 'day' }));
@@ -344,7 +343,7 @@ export class Sheet {
     this.open('form');
     try {
       await loadCategories();
-      shared.projects = (await api.inbox()).projects || []; // 프로젝트 고르기 (0.13.0)
+      shared.projects = (await api.inbox()).projects || []; // 프로젝트 고르기
     } catch (e) { return this.failed(e); }
     this.renderForm();
   }
@@ -425,7 +424,7 @@ export class Sheet {
     // --- D-day 표시: 켜 두면 달력 위 띠에 'D-3 기말고사'처럼 남은 날이 보인다
     const ddayInput = el('input', { type: 'checkbox', id: `${uid}-f-dday`, class: 'f-dday', checked: Boolean(src?.dday) });
 
-    // --- 프로젝트 (0.13.0): 끝난 프로젝트는 지금 묶여 있는 것만 보인다
+    // --- 프로젝트: 끝난 프로젝트는 지금 묶여 있는 것만 보인다
     const currentProject = isEdit ? item.project?.id ?? null : pre.project_id ?? null;
     const projects = (shared.projects || []).filter((p) => p.status !== 'done' || p.id === currentProject);
     const projectSelect = projects.length
@@ -433,14 +432,14 @@ export class Sheet {
           el('option', { value: '' }, '없음'),
           projects.map((p) => el('option', { value: String(p.id), selected: p.id === currentProject }, p.title)))
       : null;
-    // --- 급한 할 일 (0.13.0): 날짜를 비워 둔 할 일일 때 첫 화면 '오늘 챙길 것'에 보인다
+    // --- 급한 할 일: 날짜를 비워 둔 할 일일 때 첫 화면 '오늘 챙길 것'에 보인다
     const urgentInput = el('input', { type: 'checkbox', id: `${uid}-f-urgent`, class: 'f-urgent', checked: Boolean(src?.urgent) });
 
     const errorEl = el('p', { class: 'form-error', role: 'alert', hidden: true });
 
     const form = el('form', { id: ids.form, class: 'form item-form', novalidate: true },
       field('제목', titleInput, ids.title),
-      field('메모', memoInput, ids.memo),   // 0.15.3: 맨 아래 있어서 놓치기 쉬웠다 → 제목 바로 밑으로
+      field('메모', memoInput, ids.memo),   // 맨 아래 있어서 놓치기 쉬웠다 → 제목 바로 밑으로
       fieldset('카테고리', catGroup),
       el('div', { class: 'field' },
         el('div', { class: 'time-row' },
@@ -583,7 +582,7 @@ export class Sheet {
       } catch (err) { showError(errorEl, err.message, nameInput); }
     });
 
-    // 0.14.3: 미분류는 늘 맨 위에 따로, 나머지는 ≡ 손잡이를 끌어서(또는 ↑↓ 키) 순서를 바꾼다
+    // 미분류는 늘 맨 위에 따로, 나머지는 ≡ 손잡이를 끌어서(또는 ↑↓ 키) 순서를 바꾼다
     const fixed = shared.categories.findIndex((c) => c.is_default);
     const top = el('ul', { class: 'cat-list' }, fixed >= 0 ? [rows[fixed]] : []);
     const list = el('ul', { class: 'cat-list cat-sortable' }, rows.filter((_, i) => i !== fixed));
@@ -616,7 +615,7 @@ export class Sheet {
         : null,
       el('span', { class: 'dot lg' }),
       el('span', { class: 'cat-name' }, c.name),
-      // 0.10.0: 줄마다 '일정 N개'는 보여 주지 않는다 (삭제할 때 확인 창에서만 알려 준다)
+      // 줄마다 '일정 N개'는 보여 주지 않는다 (삭제할 때 확인 창에서만 알려 준다)
       c.is_default
         ? el('span', { class: 'cat-lock', title: '기본 카테고리는 지울 수 없어요' }, '기본')
         : el('span', { class: 'cat-actions' },
@@ -652,7 +651,7 @@ export class Sheet {
     return el('li', { class: 'cat-row editing', dataset: { id: String(c.id) } }, form);
   }
 
-  // 0.15.3: 카테고리들에 서로 가장 잘 구분되는 색을 순서대로 한 번에 나눠 준다 (되돌리기 가능)
+  // 카테고리들에 서로 가장 잘 구분되는 색을 순서대로 한 번에 나눠 준다 (되돌리기 가능)
   async spreadColors() {
     const movable = shared.categories.filter((c) => !c.is_default);
     const ok = await ask(`카테고리 ${movable.length}개에 서로 잘 구분되는 색을 위에서부터 차례로 나눠 줄까요? 지금 색은 바뀌어요.`, [
@@ -723,7 +722,7 @@ function itemRow({ id, title, memo, date = null, start_time, end_time, category,
         }, icon('M5 9h14M5 15h14'))
       : null,
   );
-  // 0.15.0: 넓은 화면의 오른쪽 칸에서는 달력의 다른 날짜로 끌어다 놓을 수 있다 (놓으면 옮기기·복사를 고른다)
+  // 넓은 화면의 오른쪽 칸에서는 달력의 다른 날짜로 끌어다 놓을 수 있다 (놓으면 옮기기·복사를 고른다)
   return toCalendar && date ? dragToCalendar(li, { type: 'item', id, date, title }, title) : li;
 }
 

@@ -1,4 +1,4 @@
-// 루틴 (8차) — 이모지 하나 + 이름. 루틴으로 남긴 기록은 일정과 따로 저장된다.
+// 루틴 — 이모지 하나 + 이름. 루틴으로 남긴 기록은 일정과 따로 저장된다.
 //
 //   routineBar     : 하루 화면 맨 아래(고정)의 버튼 줄  [🏃 운동 · 어제] [📖 독서 · 2일 전] …
 //                    '어제'·'2일 전' = 보고 있는 날짜 기준으로 마지막으로 기록한 날
@@ -67,7 +67,7 @@ export function routineSection({ date, logs, onOpen, onMenu = null, toCalendar =
             ),
             time ? el('span', { class: 'routine-log-time' }, time) : null,
           ));
-        // 0.15.0: 오른쪽 칸에서는 달력의 다른 날짜로 끌어다 놓을 수 있다
+        // 오른쪽 칸에서는 달력의 다른 날짜로 끌어다 놓을 수 있다
         return toCalendar ? dragToCalendar(li, { type: 'log', log: l }, `${l.routine.emoji} ${l.routine.name}`) : li;
       }),
     ),
@@ -187,7 +187,7 @@ export function routineManager({ onChanged, returnTo }) {
     if (!sheet.bodyEl.querySelector('.routine-list, .routine-add')) sheet.loading();
 
     let routines;
-    try { routines = await api.routines(todayStr()); } catch (e) { return sheet.failed(e); } // 0.14.0: 이번 주·이번 달 횟수도
+    try { routines = await api.routines(todayStr()); } catch (e) { return sheet.failed(e); } // 이번 주·이번 달 횟수도
     if (sheet.view !== 'routines') return;
 
     const changed = async () => {
@@ -241,7 +241,7 @@ export function routineManager({ onChanged, returnTo }) {
         el('span', { class: 'routine-row-emoji', 'aria-hidden': 'true' }, r.emoji),
         el('span', { class: 'routine-row-main' },
           el('span', { class: 'routine-row-name' }, r.name),
-          // 0.14.0: 없앤 '시간 돌아보기'에서 쓸모 있던 부분 — 이번 주·이번 달에 몇 번 했는지
+          // 없앤 '시간 돌아보기'에서 쓸모 있던 부분 — 이번 주·이번 달에 몇 번 했는지
           el('span', { class: 'routine-row-last' }, r.log_count
             ? `이번 주 ${r.week_count ?? 0}번 · 이번 달 ${r.month_count ?? 0}번 · 모두 ${r.log_count}번`
             : '아직 기록 없음'),
@@ -308,7 +308,7 @@ export function routineManager({ onChanged, returnTo }) {
 }
 
 // 이모지 고르기: 자주 쓰는 이모지 칸 + '직접' 입력칸 (휴대폰 이모지 키보드로 아무거나)
-// 이모지 고르기 (루틴, 0.13.0부터 습관·기념일도 같이 쓴다 — choices로 보기를 바꿀 수 있다)
+// 루틴·습관·기념일·반복이 같이 쓴다. choices로 보기를 바꾼다.
 export function emojiPicker(initial, name, choices = EMOJI_CHOICES) {
   let value = initial;
   let listener = () => {};

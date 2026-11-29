@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <title>{{ label }} - {{ app_name }}</title>
   {% include "_head.html" %}
-  {# 보기 전용 공유 화면 (0.12.0): 이 화면이 쓰는 모듈만 #}
+  {# 보기 전용 공유 화면: 이 화면이 쓰는 모듈만 #}
   {% set all = module_map() %}
   {% set modules = {} %}
   {% for key, url in all.items() %}{% if key.endswith('/utils.js') or key.endswith('/shared.js') %}{% set _ = modules.update({key: url}) %}{% endif %}{% endfor %}

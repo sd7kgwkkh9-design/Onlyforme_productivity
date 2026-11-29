@@ -71,6 +71,6 @@ export function slideIn(element, direction) {
       { transform: `translateX(${direction * 28}px)`, opacity: 0 },
       { transform: 'none', opacity: 1 },
     ],
-    { duration: 300, easing: 'cubic-bezier(.22, 1, .36, 1)' },   // 0.15.2: 끝이 더 부드럽게 멈추는 곡선 (style.css의 --ease-out)
+    { duration: 300, easing: 'cubic-bezier(.22, 1, .36, 1)' },   // 끝이 더 부드럽게 멈추는 곡선 (style.css의 --ease-out)
   );
 }

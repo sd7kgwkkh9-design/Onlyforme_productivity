@@ -5,7 +5,7 @@
    파일 내용으로 짧은 지문(해시)을 만들어 주소 뒤에 붙인다:  css/style.css?v=3f9a1c2e07
    → 브라우저는 이 주소의 파일을 1년 동안 서버에 다시 묻지 않고 바로 쓴다.
    → 파일 내용이 바뀌면 지문이 바뀌어 주소가 달라지므로, 새 버전을 올리면 자동으로 새 파일을 받는다.
-     (4차 때처럼 '서버에는 새 버전, 브라우저에는 옛 파일'이 섞이는 일이 생기지 않는다)
+     ('서버에는 새 버전, 브라우저에는 옛 파일'이 섞이지 않는다)
    JS 모듈 안의 import './api.js'에는 지문을 직접 붙일 수 없어서,
    index.html의 import map이 './api.js' → './api.js?v=…' 로 바꿔 준다 (module_map).
 
@@ -74,9 +74,9 @@ class Assets:
     def cache_headers(self, response):
         path = request.path
         if path == "/api/holidays":
-            response.headers["Cache-Control"] = "private, max-age=86400"   # 공휴일은 하루 동안 브라우저가 기억 (0.12.1)
+            response.headers["Cache-Control"] = "private, max-age=86400"   # 공휴일은 하루 동안 브라우저가 기억
         elif path.startswith("/api/") or path == "/":
-            # 동기화가 늘 최신 값을 보도록. 첫 화면(/)도 0.12.1부터 일정 내용을 실어 보내므로 같은 규칙
+            # 동기화가 늘 최신 값을 보도록. 첫 화면(/)도 일정 내용을 실어 보내므로 같은 규칙
             response.headers["Cache-Control"] = "no-store"
         elif path.startswith("/static/") and request.args.get("v"):
             response.headers["Cache-Control"] = LONG_CACHE

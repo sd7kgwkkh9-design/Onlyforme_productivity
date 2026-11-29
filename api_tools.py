@@ -1,5 +1,5 @@
 """
-생산성 도구 API (7차) — api.py와 같은 /api 주소 묶음(blueprint)에 붙는다.
+생산성 도구 API — api.py와 같은 /api 주소 묶음(blueprint)에 붙는다.
 
 루틴 (자주 하는 활동. 이모지 하나 + 이름)
   GET    /api/routines?date=              루틴 목록 + 그 날짜 기준으로 마지막으로 기록한 날(last_date)
@@ -14,7 +14,7 @@
   PUT    /api/routine-logs/<id>           수정 (보낸 칸만 — 끌어서 날짜만 옮길 때는 {date})
   DELETE /api/routine-logs/<id>           삭제
 
-0.13.0: '메모장'는 '메모장'으로, 그 안의 '메모'는 '노트'로 이름이 바뀌었다 (주소와 표 이름은 그대로 notes).
+'메모장'는 '메모장'으로, 그 안의 '메모'는 '노트'로 이름이 바뀌었다 (주소와 표 이름은 그대로 notes).
         습관·프로젝트·기념일은 api_plans.py, 시간표는 timetable.py
 
 메모장 — 메모
@@ -25,29 +25,29 @@
   DELETE /api/notes/<id>                  삭제 (메인을 지우면 맨 위 메모가 메인이 된다)
   PUT    /api/notes/order                 순서 {ids: [...]}
 
-메모장 — 목표 (0.9.0)
+메모장 — 목표
   GET    /api/goals                       목표 목록 (아직인 것 먼저, 이룬 것은 뒤에)
   POST   /api/goals                       목표 추가 {title, due, memo}
   PUT    /api/goals/<id>                  수정 (보낸 칸만) {title, due, memo, done}
   DELETE /api/goals/<id>                  삭제
   PUT    /api/goals/order                 같은 묶음(인생 / 같은 해의 올해 / 잇지 않은 기한 목표) 안의 순서 {ids: [...]}
   POST   /api/goals/<id>/step             숫자 목표 +1 {delta}
-  0.11.0: 목표가 세 단계가 됐다 — kind: life(인생) | year(올해) | due(기한). parent_id로 위 단계와 잇는다.
+  목표가 세 단계가 됐다 — kind: life(인생) | year(올해) | due(기한). parent_id로 위 단계와 잇는다.
           올해 목표의 진행 방식 measure: check | count(current/target) | routine(routine_id의 그 해 기록 수)
 
-달력 꾸미기 (0.11.0)
+달력 꾸미기
   PUT    /api/days/<date>/mark            날짜 스티커 {sticker} (읽기는 /api/calendar의 marks)
   (메모장의 '할 일'은 날짜 없는 일정이라 api.py의 /api/items/undated 등을 쓴다)
 
 화면 한 번에 필요한 것 묶어 받기 (최적화: 요청 수 줄이기)
   GET    /api/calendar?start=&end=        월간·주간 화면: 일정 + 루틴 기록 (요청 2번 → 1번)
   GET    /api/day/<date>                  하루 화면: 일정 + 루틴 기록 + 루틴 버튼 (요청 3번 → 1번)
-  GET    /api/inbox                       메모장: 메모 + 목표 + 할 일 (요청 3번 → 1번, 0.9.0) + 프로젝트 (0.13.0)
-  0.13.0: /api/calendar, /api/day에 시간표 수업(classes)과 기념일(annivs)도 실린다
+  GET    /api/inbox                       메모장 한 번에: 노트 + 목표 + 나중에 + 프로젝트
+  /api/calendar, /api/day에 시간표 수업(classes)과 기념일(annivs)도 실린다
 
 달력 위 띠
   GET    /api/overview?today=             메인 메모의 배너 글귀 + 다가오는 D-day 일정 + 기한 있는 목표 + 올해 진행률·올해 목표 + 인생 목표
-                                           + 0.13.0: 급한 할 일, 습관, 진행 중인 프로젝트, 다가오는 기념일
+                                           + 급한 할 일, 습관, 진행 중인 프로젝트, 다가오는 기념일
 
 
 빠른 입력
@@ -76,7 +76,7 @@ from db import current_version, get_db
 
 MAX_ROUTINES = 30
 MAX_ROUTINE_NAME = 30
-MAX_NOTES = 500        # 0.9.0부터 한 줄 메모도 여기 쌓이므로 넉넉하게
+MAX_NOTES = 500        # 한 줄 노트도 여기 쌓이므로 넉넉하게
 MAX_NOTE_TITLE = 60
 MAX_NOTE_BODY = 20000
 MAX_BANNER = 200
@@ -133,7 +133,7 @@ def routine_rows(db, until=None):
     """
     루틴 목록. until(날짜)이 있으면 그 날짜까지 중 마지막으로 기록한 날(last_date)도 함께.
     log_count = 지금까지 남긴 기록 수 (삭제할 때 '기록 N개도 함께 지워져요' 안내용)
-    week_count, month_count = until이 든 주(일요일부터)·달에 그날까지 몇 번 했는지 (0.14.0: 없앤 '시간 돌아보기' 대신 루틴 창에)
+    week_count, month_count = until이 든 주(일요일부터)·달에 그날까지 몇 번 했는지 (없앤 '시간 돌아보기' 대신 루틴 창에)
     """
     day = Date.fromisoformat(until) if until else None
     week_start = (day - timedelta(days=(day.weekday() + 1) % 7)).isoformat() if day else "9999-12-31"
@@ -334,8 +334,8 @@ def logs_between(db, start, end):
 
 
 def calendar_data(db, start, end):
-    # 0.13.0: 시간표의 수업(classes, 쉬는 것은 빼고)과 기념일(annivs)도 같이 싣는다 (화면이 표시 설정에 맞게 고른다)
-    # 0.14.0: 일기를 쓴 날(diaries: 날짜와 기분만, 내용은 싣지 않는다)
+    # 시간표의 수업(classes, 쉬는 것은 빼고)과 기념일(annivs)도 같이 싣는다 (화면이 표시 설정에 맞게 고른다)
+    # 일기를 쓴 날(diaries: 날짜와 기분만, 내용은 싣지 않는다)
     from api_plans import anniv_occurrences
     from diary import diary_days
     from repeats import repeat_occurrences
@@ -347,7 +347,7 @@ def calendar_data(db, start, end):
         "classes": class_occurrences(db, start, end, include_skipped=False),
         "annivs": anniv_occurrences(db, start, end),
         "diaries": diary_days(db, start, end),
-        "repeats": repeat_occurrences(db, start, end),   # 0.15.3: 매주·매달 돌아오는 일
+        "repeats": repeat_occurrences(db, start, end),   # 매주·매달 돌아오는 일
     }
 
 
@@ -364,8 +364,8 @@ def day_data(db, day):
         "mark": next(iter(marks_between(db, day, nxt)), None),
         "classes": class_occurrences(db, day, nxt),     # 하루 화면은 쉬는 수업도 보여 준다 ('다시 하기'를 누를 수 있게)
         "annivs": anniv_occurrences(db, day, nxt),
-        "diary": diary_on(db, day),                      # 0.14.0: 그날 일기 (없으면 None)
-        "repeats": repeat_occurrences(db, day, nxt),     # 0.15.3
+        "diary": diary_on(db, day),                      # 그날 일기 (없으면 None)
+        "repeats": repeat_occurrences(db, day, nxt),
     }
 
 
@@ -399,7 +399,7 @@ def inbox():
     return jsonify(inbox_data(get_db()))
 
 
-# ======================================================================== 첫 화면에 실어 보내기 (0.12.1)
+# ======================================================================== 첫 화면에 실어 보내기
 # 인터넷 서버는 멀리 있어서, 페이지를 받은 뒤 다시 '일정 주세요'를 묻는 데 왕복 시간이 한 번 더 든다.
 # 첫 화면에 바로 필요한 내용(그 달 일정, 오른쪽 칸의 하루, 위쪽 띠, 메모장, 공휴일)을 페이지에 같이 실어 보낸다.
 # 화면(api.js)은 이것을 '이미 받은 내용'으로 기억해 두고, 같은 주소를 부르면 서버에 묻지 않고 바로 쓴다.
@@ -562,10 +562,10 @@ def reorder_notes():
     return jsonify(ids=ids)
 
 
-# ======================================================================== 메모장: 목표 (0.9.0, 0.11.0에서 세 단계로)
+# ======================================================================== 메모장: 목표 (세 단계)
 # 인생 목표(life)  : 기한 없는 큰 방향
 # 올해 목표(year)  : 연도 + 진행 방식 — 체크(check) / 숫자(count: current/target) / 루틴 연결(routine: 그 해의 루틴 기록 수)
-# 기한 목표(due)   : 0.9.0의 목표. 제목 + 기한(선택). 기한이 있으면 달력 위 D-day 띠에 보인다
+# 기한 목표(due)   : 제목 + 기한(선택). 기한이 있으면 달력 위 D-day 띠에 보인다
 # parent_id로 위 단계와 잇는다 (올해 → 인생, 기한 → 올해).
 GOAL_KINDS = ("life", "year", "due")
 GOAL_MEASURES = ("check", "count", "routine")
@@ -813,8 +813,8 @@ def overview():
     ddays  : D-day로 표시한 일정 중 오늘 이후 날짜가 남은 것 + 기한이 남은 목표(아직 못 이룬 것), 가까운 순서로.
              여러 날짜에 들어간 일정은 오늘부터 가장 가까운 날짜 기준.
              kind = 'item'(일정) | 'goal'(목표)
-    year   : 올해가 얼마나 지났는지 + 올해 목표들 (0.11.0) — 화면이 날마다 하나씩 돌아가며 보여 준다
-    life   : 인생 목표들 (0.11.0)
+    year   : 올해가 얼마나 지났는지 + 올해 목표들 — 화면이 날마다 하나씩 돌아가며 보여 준다
+    life   : 인생 목표들
     """
     return jsonify(overview_data(get_db(), today_arg()))
 
@@ -872,7 +872,7 @@ def overview_data(db, today):
     year["nudge"] = not year_goals and any(g["kind"] == "year" and g["year"] == today.year - 1 for g in every)
     life = [{"id": g["id"], "title": g["title"]} for g in every if g["kind"] == "life" and not g["done"]]
 
-    # 0.13.0: 급한 할 일, 습관, 진행 중인 프로젝트, 다가오는 기념일 (api_plans.py)
+    # 급한 할 일, 습관, 진행 중인 프로젝트, 다가오는 기념일 (api_plans.py)
     from api_plans import overview_extras
     extras = overview_extras(db, today)
     for a in extras.pop("annivs"):
@@ -884,8 +884,8 @@ def overview_data(db, today):
     return {"banner": banner, "ddays": ddays[:MAX_DDAYS], "year": year, "life": life, **extras}
 
 
-# ======================================================================== 달력 꾸미기: 날짜 스티커 (0.11.0)
-# 0.11.0에는 칸을 칠하는 형광펜(day_marks.color)도 있었지만 0.14.0에서 뺐다. 칸은 남겨 두고 쓰지 않는다 (db.migrate가 비운다).
+# ======================================================================== 달력 꾸미기: 날짜 스티커
+# day_marks.color(없앤 형광펜)는 쓰지 않는다 (db.migrate가 비운다).
 
 
 def marks_between(db, start, end):
@@ -895,7 +895,7 @@ def marks_between(db, start, end):
 
 @bp.put("/days/<day>/mark")
 def set_day_mark(day):
-    """그 날짜의 스티커(이모지 하나). 비우면 뗀다. (예전 화면이 보내는 형광펜 color는 무시한다)"""
+    """그 날짜의 스티커(이모지 하나). 비우면 뗀다. (옛 화면이 보내는 형광펜 color는 무시한다)"""
     db = get_db()
     day = parse_date(day)
     data = json_body()

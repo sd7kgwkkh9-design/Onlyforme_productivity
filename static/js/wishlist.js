@@ -1,9 +1,8 @@
-// 메모장의 '살 것' 탭 (0.14.2) — 구매 예정 목록 (서버는 wishlist.py)
+// 메모장의 '살 것' 탭 — 구매 예정 목록 (서버는 wishlist.py)
 //
 //   맨 위 칸에 `에어팟 프로 25만원`처럼 적고 Enter → 가격은 알아서 읽는다 (원·만원·천원, 쉼표). 상품 주소를 붙여 넣으면 링크로.
 //   ⭐ 꼭 살 것은 맨 위로. 언제쯤('12월', '세일하면')·링크·가격은 항목을 눌러서 고친다.
 //   샀거나 마음이 바뀌면 오른쪽 클릭 → 삭제 (휴대폰은 눌러서 연 창의 삭제). 알림의 '되돌리기'로 되살린다.
-//   (0.14.2의 ✓ 샀어요 버튼은 0.15.0에서 뺐다 — 남겨 둘 필요가 없어서 다른 목록처럼 지우기로)
 //   위쪽에 가격을 적은 것의 합계.
 // 나만 보는 목록이라 공유 링크·캘린더 구독·위젯에는 나가지 않는다. 검색·백업에는 들어간다.
 
@@ -19,7 +18,7 @@ const ICON = {
 
 let data = null;         // {items, total, priced, starred_total, starred_count}
 let wrap = null;
-let editing = null;      // 고치는 중인 항목 id
+let editing = null;      // 고치는 중: {id} / 새로 자세히 적는 중: {new: true, ...처음 값}
 
 const won = (n) => `${n.toLocaleString('ko-KR')}원`;
 
@@ -87,15 +86,24 @@ function draw({ focusCapture = false } = {}) {
     } catch (e) { toast(e.message, 'error'); }
   };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); add(); } });
+  const more = () => {
+    editing = { new: true, ...parseWish(input.value), when: '', starred: false };
+    draw();
+    wrap.querySelector('.wish-form input')?.focus();
+  };
 
   const items = data.items;
+  const fresh = editing?.new ? el('ul', { class: 'wish-list wish-new' }, form(editing)) : null;
   wrap.replaceChildren(
     el('div', { class: 'capture' },
-      el('div', { class: 'capture-row' }, input,
-        el('button', { type: 'button', class: 'icon-btn capture-add', 'aria-label': '넣기', onclick: add }, icon(ICON.plus)))),
+      el('div', { class: 'capture-row' },
+        el('div', { class: 'capture-field' }, input,
+          el('button', { type: 'button', class: 'icon-btn capture-add', 'aria-label': '넣기', onclick: add }, icon(ICON.plus))),
+        el('button', { type: 'button', class: 'btn sm ghost capture-more', title: '가격·언제쯤·링크도 같이 적기', onclick: more }, '자세히'))),
+    fresh,
     items.length ? summary() : null,
     items.length
-      ? el('ul', { class: 'wish-list' }, items.map((w) => (w.id === editing ? form(w) : row(w))))
+      ? el('ul', { class: 'wish-list' }, items.map((w) => (w.id === editing?.id && !editing.new ? form(w) : row(w))))
       : el('p', { class: 'notes-empty' }, '사고 싶은 것을 적어 두세요. 가격을 같이 적으면 모두 얼마인지 더해 드려요.'),
   );
   if (focusCapture) wrap.querySelector('.capture-input')?.focus();
@@ -110,7 +118,7 @@ function summary() {
 
 function row(w) {
   const sub = [w.price != null ? won(w.price) : null, w.when || null].filter(Boolean);
-  const edit = () => { editing = w.id; draw(); wrap.querySelector('.wish-form input')?.focus(); };
+  const edit = () => { editing = { id: w.id }; draw(); wrap.querySelector('.wish-form input')?.focus(); };
   const li = el('li', { class: `wish-row${w.starred ? ' is-starred' : ''}` },
     el('button', {
       type: 'button', class: 'icon-btn wish-star', 'aria-pressed': String(w.starred),
@@ -150,10 +158,10 @@ function form(w) {
     el('label', { class: 'wish-field' }, el('span', {}, '링크'), url),
     err,
     el('div', { class: 'wish-form-buttons' },
-      el('button', { type: 'button', class: 'btn sm ghost danger', onclick: () => remove(w) }, '삭제'),
+      w.new ? null : el('button', { type: 'button', class: 'btn sm ghost danger', onclick: () => remove(w) }, '삭제'),
       el('span', { class: 'spacer' }),
       el('button', { type: 'button', class: 'btn sm ghost', onclick: () => { editing = null; draw(); } }, '취소'),
-      el('button', { type: 'submit', class: 'btn sm primary' }, '저장')));
+      el('button', { type: 'submit', class: 'btn sm primary' }, w.new ? '넣기' : '저장')));
   node.addEventListener('submit', async (e) => {
     e.preventDefault();
     const raw = price.value.trim();
@@ -162,7 +170,8 @@ function form(w) {
       p = parseWish(`x ${raw}${/\d$/.test(raw) ? '원' : ''}`).price;
       if (p == null) { err.textContent = '가격은 130000, 13만, 13만원처럼 적어 주세요.'; err.hidden = false; return; }
     }
-    const ok = await save(w, { title: title.value, price: p, when: when.value, url: url.value }, err);
+    const fields = { title: title.value, price: p, when: when.value, url: url.value };
+    const ok = w.new ? await create(fields, err) : await save(w, fields, err);
     if (ok) { editing = null; draw(); }
   });
   node.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); editing = null; draw(); } });
@@ -170,6 +179,18 @@ function form(w) {
 }
 
 // ---------------------------------------------------------------- 저장
+async function create(fields, errEl) {
+  try {
+    await api.createWish(fields);
+    data = await api.wishlist();
+    toast(`'${fields.title.trim()}' 넣었어요`);
+    return true;
+  } catch (e) {
+    errEl.textContent = e.message; errEl.hidden = false;
+    return false;
+  }
+}
+
 async function save(w, fields, errEl = null) {
   try {
     await api.updateWish(w.id, fields);

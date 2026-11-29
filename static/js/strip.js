@@ -1,17 +1,16 @@
-// 달력 위 띠 (7차, 0.11.0에서 인생·올해 목표와 비 소식을 더함)
+// 달력 위 띠
 //
 //   [ 메인 메모의 배너 글귀 ]                 [☂ 18시쯤 비 70%] [2026 ▓▓▓▓░ 87% · 🏃 운동 63/100] [D-2 레포트] [🎯 D-52 풀업 15개]
 //   [ 🧭 건강한 몸 만들기 ]  ← 인생 목표 (날마다 하나씩 돌아가며)
 //
 // - 글귀를 누르면 메모장(메인 메모)가 열린다. 인생 목표를 누르면 메모장의 목표 탭이 열린다.
 // - '올해' 칩: 올해가 얼마나 지났는지 + 올해 목표 하나(날마다 돌아가며)와 그 진행도. 누르면 그 목표가 열린다.
-// - D-day 칩을 누르면 그 날짜가 열린다. 🎯 목표 칩(0.9.0)을 누르면 메모장의 그 목표가 열린다.
+// - D-day 칩을 누르면 그 날짜가 열린다. 🎯 목표 칩을 누르면 메모장의 그 목표가 열린다.
 // - 오늘 비 소식(강수확률 50% 이상인 시간)이 있으면 ☂ 칩으로 알려 준다 (weather.js).
 // - 아무것도 없으면 띠 전체를 숨긴다.
-// - 0.12.1: 마지막으로 받은 띠 내용을 이 기기에 기억해 두었다가, 앱을 열면 서버 응답을 기다리지 않고 먼저 그린다.
-//   (예전에는 응답이 온 뒤에 띠가 생기면서 달력이 아래로 밀렸다 → 화면이 덜컹거림) 그다음 새 내용으로 조용히 바꾼다.
-//   로그아웃하면 지운다 (settings.js). 공용 PC 모드(0.13.0)에서는 기억하지 않는다.
-// - 0.13.0: 둘째 줄 '오늘 챙길 것' — ⚡ 급한 할 일 · 습관(💧 3/8, 누르면 +1) · 📁 진행 중인 프로젝트.
+// - 마지막으로 받은 내용을 이 기기에 기억해 두었다가 먼저 그리고, 서버 응답이 오면 조용히 바꾼다.
+//   응답을 기다렸다 그리면 띠가 뒤늦게 생기면서 달력이 아래로 밀린다. 로그아웃하면 지우고(settings.js), 공용 PC 모드에서는 기억하지 않는다.
+// - 둘째 줄 '오늘 챙길 것' — ⚡ 급한 할 일 · 습관(💧 3/8, 누르면 +1) · 📁 진행 중인 프로젝트.
 //   기념일이 30일 안으로 다가오면 D-day 칩으로 (🎂 D-3 엄마 생신).
 //   습관은 저녁 6시가 넘도록 못 채웠으면 살짝 강조한다. 자정이 지나면 0부터.
 
@@ -21,7 +20,7 @@ import { ddayLabel, el, formatShort, toast, todayStr } from './utils.js';
 import { rainAlert } from './weather.js';
 
 const EVENING_HOUR = 18;           // 이 시각이 지나도 못 채운 습관은 강조
-const publicPc = () => {           // 공용 PC 모드: 이 기기에 띠 내용을 남기지 않는다 (0.13.0)
+const publicPc = () => {           // 공용 PC 모드: 이 기기에 띠 내용을 남기지 않는다
   try { return JSON.parse(document.body.dataset.lock || '{}').public === true; } catch { return false; }
 };
 
@@ -39,7 +38,7 @@ export function goalProgressText(g) {
   return g.measure === 'check' ? '' : `${g.current}/${g.target}`;
 }
 
-// D-day 강조 (0.14.2): 7일 이내는 꽉 찬 색, 14일 이내는 테두리·숫자 강조, 그보다 멀면 차분하게
+// D-day 강조: 7일 이내는 꽉 찬 색, 14일 이내는 테두리·숫자 강조, 그보다 멀면 차분하게
 const near = (days) => (days <= 7 ? 'is-near' : days <= 14 ? 'is-soon' : '');
 
 export class TopStrip {
@@ -50,7 +49,7 @@ export class TopStrip {
    * @param {(date: string) => void}   opts.onOpenDate
    * @param {(goalId: number) => void} opts.onOpenGoal
    * @param {() => void} opts.onOpenGoals   메모장의 목표 탭 열기
-   * @param {(opts) => void} opts.onOpenNotes  메모장 열기 (급한 할 일 → 할 일 탭, 프로젝트 → 그 프로젝트) (0.13.0)
+   * @param {(opts) => void} opts.onOpenNotes  메모장 열기 (급한 할 일 → 할 일 탭, 프로젝트 → 그 프로젝트)
    * @param {() => void} opts.onTodosChanged   급한 할 일을 체크했을 때 (메모장 다시 그리기)
    * @param {() => void} opts.onManageHabits   습관 관리 창 열기
    */
@@ -134,7 +133,7 @@ export class TopStrip {
       ));
     }
 
-    // 올해 목표 하나 (0.14.2: '올해가 몇 % 지났는지' 막대·숫자는 뺐다 — 누구나 아는 것이라서. 0.15.0: 모양을 D-day와 다르게)
+    // 올해 목표 하나 (D-day 칩과 구분되게 각진 카드 모양)
     if (year && (year.total > 0 || year.nudge)) {
       const goal = pickToday(year.goals);
       const label = year.total ? `올해 목표 ${year.total}개 중 ${year.done}개 이룸.` : `${year.year} 목표가 아직 없어요.`;
@@ -142,7 +141,7 @@ export class TopStrip {
         type: 'button', role: 'listitem', class: 'dday-chip is-year', title: `${label} 눌러서 목표 보기`,
         onclick: () => (goal ? this.onOpenGoal(goal.id) : this.onOpenGoals()),
       },
-        // 0.15.0: D-day(둥근 알약)와 섞여 보이지 않게, 올해 목표는 왼쪽에 포인트 색 띠가 있는 네모 카드로
+        // D-day(둥근 알약)와 섞여 보이지 않게, 올해 목표는 왼쪽에 포인트 색 띠가 있는 네모 카드로
         el('span', { class: 'year-name' }, el('span', { 'aria-hidden': 'true' }, '🎯 '), `${year.year} 목표`),
         goal
           ? el('span', { class: 'dday-title year-goal' }, goal.routine ? `${goal.routine.emoji} ` : '', goal.title)
@@ -153,7 +152,7 @@ export class TopStrip {
     }
 
     for (const d of ddays) {
-      if (d.kind === 'anniv') { // 기념일 (0.13.0): 🎂 D-3 엄마 생신
+      if (d.kind === 'anniv') { // 기념일: 🎂 D-3 엄마 생신
         chips.push(el('button', {
           type: 'button', role: 'listitem', class: ['dday-chip is-anniv', d.days_left === 0 ? 'is-today' : '', near(d.days_left)].join(' ').trim(),
           title: `${formatShort(d.date)} — 눌러서 그 날짜 보기`, onclick: () => this.onOpenDate(d.date),
@@ -188,13 +187,13 @@ export class TopStrip {
     this.root.classList.toggle('has-quote', Boolean(lead));
   }
 
-  // ---------------------------------------------------------------- 오늘 챙길 것 (0.13.0)
+  // ---------------------------------------------------------------- 오늘 챙길 것
   todayRow() {
     const { urgent = [], habits = [], projects = [] } = this.data;
     if (!urgent.length && !habits.length && !projects.length) return null;
     const evening = new Date().getHours() >= EVENING_HOUR;
 
-    // 0.14.2: 체크(완료) 동그라미는 뺐다 — 할 일은 적어 두었다가 지우는 식으로 쓴다. 누르면 메모장의 할 일로
+    // 체크 없음 (할 일은 다 하면 지운다). 누르면 메모장의 '나중에'로
     const urgentChips = urgent.map((u) => el('span', { role: 'listitem', class: 'today-chip is-urgent' },
       el('button', {
         type: 'button', class: 'today-text', title: `⚡ 급한 할 일${u.project ? ` · ${u.project.title}` : ''} — 눌러서 메모장에서 보기`,
@@ -211,7 +210,7 @@ export class TopStrip {
         onclick: () => this.stepHabit(h, 1),
       },
         el('span', { class: 'habit-emoji', 'aria-hidden': 'true' }, h.emoji),
-        el('span', { class: 'habit-name' }, h.name),   // 0.14.2: 이모지만으로는 무슨 습관인지 헷갈려서 이름도
+        el('span', { class: 'habit-name' }, h.name),   // 이모지만으로는 무슨 습관인지 헷갈려서 이름도
         el('span', { class: 'habit-num' }, h.target > 1 ? `${h.count}/${h.target}` : h.done ? '✓' : ''),
         h.streak > 1 ? el('span', { class: 'habit-streak', 'aria-hidden': 'true' }, `🔥${h.streak}`) : null);
       chip.addEventListener('contextmenu', (e) => openMenu(e, [
@@ -236,7 +235,7 @@ export class TopStrip {
       ...group('먼저', urgentChips), ...group('습관', habitChips), ...group('진행 중', projectChips));
   }
 
-  // 습관 +1 / −1: 화면부터 바꾸고 저장은 뒤에서 (0.12.1의 '먼저 바꾸고 나중에 저장')
+  // 습관 +1 / −1: 화면부터 바꾸고 저장은 뒤에서 (실패하면 되돌린다)
   async stepHabit(h, delta) {
     const local = this.data?.habits?.find((x) => x.id === h.id);
     if (!local || (delta < 0 && local.count <= 0)) return;

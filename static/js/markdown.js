@@ -1,4 +1,4 @@
-// 메모 마크다운 (0.10.0)
+// 메모 마크다운
 //
 //   marked    (MIT)                   마크다운 글 → HTML
 //   DOMPurify (Apache-2.0 / MPL-2.0)  HTML에서 위험한 부분(스크립트, onclick 같은 속성)을 걸러 내는 안전장치

@@ -1,4 +1,4 @@
-// 일기 (0.14.0) — 날짜마다 하나, 쓰고 싶은 날만.
+// 일기 — 날짜마다 하나, 쓰고 싶은 날만.
 //
 //   diarySection  하루 화면 맨 아래: 안 쓴 날은 작은 '일기 쓰기' 버튼, 쓴 날은 첫 몇 줄 미리보기
 //   diaryEditor   쓰는 화면 (하루 화면 자리에서 열린다): 기분 이모지(골라도 되고 안 골라도 됨) + 본문, 쓰는 대로 저장
@@ -10,7 +10,7 @@
 import { api } from './api.js';
 import { ask, el, formatLong, formatShort, icon, parseDateStr, toast, todayStr } from './utils.js';
 
-// 기분 18가지 (0.15.3: 10 → 18). 9개씩 두 줄 — 윗줄은 좋은 쪽, 아랫줄은 복잡하거나 힘든 쪽. 마우스를 올리면 이름이 보인다.
+// 기분 18가지 (10 → 18). 9개씩 두 줄 — 윗줄은 좋은 쪽, 아랫줄은 복잡하거나 힘든 쪽. 마우스를 올리면 이름이 보인다.
 // 일기에는 이모지 글자만 저장하므로 예전에 고른 기분도 그대로 보인다.
 const MOOD_LIST = [
   ['😊', '좋음'], ['😆', '신남'], ['🥰', '행복'], ['🤩', '설렘'], ['🥳', '축하할 일'], ['😎', '뿌듯'], ['😤', '의욕'], ['😌', '평온'], ['😐', '그저 그럼'],
@@ -124,7 +124,7 @@ export function diaryEditor({ date, onChanged, returnTo = 'day', onBack = null }
       el('div', { class: 'diary-editor' },
         el('div', { class: 'diary-mood-row' }, el('span', { class: 'label' }, '기분'), moods),
         textarea));
-    // 저장 상태는 아래 버튼 줄에 (0.15.1) — 글 상자 밑에 두었더니 화면이 낮으면 스크롤해야 보였다
+    // 저장 상태는 아래 버튼 줄에 — 글 상자 밑에 두었더니 화면이 낮으면 스크롤해야 보였다
     sheet.setFoot(
       el('div', { class: 'diary-foot' },
         had ? el('button', { type: 'button', class: 'btn ghost danger', onclick: () => remove(sheet) }, '지우기') : null,

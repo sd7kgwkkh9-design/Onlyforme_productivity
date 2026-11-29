@@ -1,4 +1,4 @@
-// 기념일 (0.13.0) — ⚙ 설정의 '기념일…', 또는 날짜 칸 오른쪽 클릭 → '이 날을 기념일로…'
+// 기념일 — ⚙ 설정의 '기념일…', 또는 날짜 칸 오른쪽 클릭 → '이 날을 기념일로…'
 //
 //   생일      매년 그날 (음력 가능 — 해마다 양력 날짜가 바뀌어도 알아서 맞춘다)      🎂 엄마 생신
 //   기념일    매년 그날 + 'N주년'                                                   💍 결혼기념일 6주년
@@ -77,7 +77,7 @@ export function annivManager({ onChanged, date = null }) {
     const leap = el('input', { type: 'checkbox', checked: Boolean(a?.leap) });
     const lunar = el('input', { type: 'checkbox', checked: Boolean(a?.lunar) });
     const fromOne = el('input', { type: 'checkbox', checked: a ? a.from_one : true });
-    // 0.14.2: 기념일마다 첫 화면 띠에 D-day를 며칠 전부터 띄울지
+    // 기념일마다 첫 화면 띠에 D-day를 며칠 전부터 띄울지
     const dday = el('select', { class: 'input anniv-dday', 'aria-label': '첫 화면에 D-day 띄우기' },
       DDAY_CHOICES.map(([v, label]) => el('option', { value: String(v), selected: v === (a ? a.dday_days ?? (a.dday ? 30 : 0) : 30) }, label)));
     const solarBox = el('div', { class: 'field' }, el('label', { class: 'label' }, '날짜'), solar);
