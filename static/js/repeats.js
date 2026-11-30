@@ -7,6 +7,7 @@
 
 import { api } from './api.js';
 import { emojiPicker } from './routines.js';
+import { timeSelect } from './timepicker.js';
 import { ask, el, formatShort, toast, todayStr, WEEKDAYS } from './utils.js';
 
 const CHOICES = ['🔁', '🗑️', '♻️', '💸', '💳', '🏠', '🧺', '🧹', '💊', '🪴', '📚', '📞'];
@@ -67,7 +68,8 @@ export function repeatManager({ onChanged, editId = null }) {
     const monthDay = el('select', { class: 'input repeat-monthday', 'aria-label': '매달 며칠' },
       [...Array.from({ length: 31 }, (_, i) => el('option', { value: String(i + 1) }, `${i + 1}일`)), el('option', { value: '0' }, '마지막 날')]);
     monthDay.value = String(r?.freq === 'monthly' ? r.month_day : new Date().getDate());
-    const time = el('input', { type: 'time', class: 'input repeat-time-input', value: r?.time || '', 'aria-label': '시간 (선택)' });
+    // 일정 입력 창과 같은 24시간 고르기 (휴대폰은 돌려서 고르는 휠). 시를 '--'로 두면 시간 없이
+    const time = timeSelect('시간', `${sheet.kind}-repeat-time`, r?.time || '', 'repeat-time');
     const start = el('input', { type: 'date', class: 'input', value: r?.start || todayStr(), 'aria-label': '시작 날짜' });
     const end = el('input', { type: 'date', class: 'input', value: r?.end || '', 'aria-label': '끝 날짜 (선택)' });
     const memo = el('input', { type: 'text', class: 'input', maxlength: '200', value: r?.memo || '', placeholder: '예: 재활용은 목요일에 같이', 'aria-label': '메모 (선택)' });
@@ -91,7 +93,8 @@ export function repeatManager({ onChanged, editId = null }) {
       el('div', { class: 'field' }, el('label', { class: 'label' }, '이름'), title),
       el('div', { class: 'field' }, el('label', { class: 'label' }, '얼마나 자주'), seg),
       dayField, monthField,
-      el('div', { class: 'field' }, el('label', { class: 'label' }, '시간 (선택)'), time),
+      el('div', { class: 'field repeat-time-field' }, el('label', { class: 'label', for: `${sheet.kind}-repeat-time` }, '시간 (선택)'), time.node,
+        el('p', { class: 'field-hint' }, '시를 --로 두면 시간 없이 보여요.')),
       el('div', { class: 'field repeat-range' },
         el('label', { class: 'label' }, '기간'),
         el('div', { class: 'repeat-range-row' }, start, el('span', { 'aria-hidden': 'true' }, '~'), end),
@@ -108,7 +111,7 @@ export function repeatManager({ onChanged, editId = null }) {
         title: title.value, emoji: picker.value,
         freq: freq === 'monthly' ? 'monthly' : 'weekly', interval: freq === 'biweekly' ? 2 : 1,
         weekdays: [...days].sort(), month_day: Number(monthDay.value),
-        time: time.value || null, start: start.value, end: end.value || null, memo: memo.value,
+        time: time.value, start: start.value, end: end.value || null, memo: memo.value,
       };
       try {
         if (r) await api.updateRepeat(r.id, payload);
