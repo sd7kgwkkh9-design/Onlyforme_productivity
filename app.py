@@ -49,7 +49,7 @@ APP_SHORT_NAME = "Onlyforme"   # 휴대폰 홈 화면 아이콘 아래 이름 (�
 
 # 버전 (유의적 버전 MAJOR.MINOR.PATCH) — ⚙ 설정 메뉴 맨 아래에 보인다.
 # 새 기능을 넣으면 가운데 숫자를, 고치기만 했으면 끝 숫자를 올린다.
-APP_VERSION = "0.15.4"
+APP_VERSION = "0.15.5"
 
 KST = ZoneInfo("Asia/Seoul")  # 첫 화면에 실어 보낼 '오늘' (서버 시계는 한국이 아닐 수 있다)
 
@@ -112,6 +112,16 @@ def create_app(database_path=None, production=False, demo_mode=False):
             "index.html", login_enabled=auth.login_required(), demo=app.config["DEMO"],
             bio_lock=bool(session.get("bio_lock")), boot=boot, lock=lock.client_settings(),
         )
+
+    @app.get("/sw.js")
+    def service_worker():
+        # 앱 파일 저장소 (static/sw.js). 앱 전체(/)를 맡으려면 맨 위 주소에서 나가야 한다.
+        # 개인 데이터가 없는 파일이라 로그인·잠금과 상관없이 열린다 (auth.PUBLIC_PATHS).
+        with open(os.path.join(app.static_folder, "sw.js"), encoding="utf-8") as f:
+            body = f.read().replace("__VERSION__", APP_VERSION)
+        res = app.response_class(body, mimetype="text/javascript")
+        res.headers["Cache-Control"] = "no-cache"
+        return res
 
     @app.before_request
     def remember_version():

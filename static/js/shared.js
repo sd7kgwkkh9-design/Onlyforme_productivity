@@ -4,7 +4,7 @@
 // 서버는 링크에서 고른 카테고리의 일정만 주고, 메모는 '메모도 보여 주기'를 켠 링크에서만 준다 (links.py).
 // 날짜를 누르면 그날 일정이 옆(넓은 화면) 또는 아래(휴대폰)에 펼쳐진다.
 
-import { WEEKDAYS, el, formatTimeRange, parseDateStr, todayStr, toDateStr } from './utils.js';
+import { WEEKDAYS, addDays, el, formatTimeRange, parseDateStr, todayStr, toDateStr } from './utils.js';
 
 const { token } = document.body.dataset;
 const dayBox = document.getElementById('sh-day');
@@ -28,7 +28,7 @@ const calendar = new FullCalendar.Calendar(document.getElementById('sh-calendar'
   fixedWeekCount: false,
   dayMaxEvents: 3,
   eventDisplay: 'block',
-  eventOrder: 'order',
+  eventOrder: '-duration,order',
   editable: false,
   dayCellContent: (arg) => arg.dayNumberText.replace('일', ''),
   moreLinkContent: (arg) => `+${arg.num}`,
@@ -40,11 +40,17 @@ const calendar = new FullCalendar.Calendar(document.getElementById('sh-calendar'
       byDate = new Map();
       items.forEach((o) => { if (!byDate.has(o.date)) byDate.set(o.date, []); byDate.get(o.date).push(o); });
       holidayOf = new Map(holidays.map((h) => [h.date, h.name]));
+      const bars = new Set();
       success([
-        ...items.map((o, i) => ({
-          title: o.title, start: o.date, allDay: true, classNames: o.dday ? ['is-dday'] : [],
-          extendedProps: { time: formatTimeRange(o.start_time, o.end_time) || null, color: o.category.color, order: i },
-        })),
+        ...items.flatMap((o, i) => {
+          const ext = { time: formatTimeRange(o.start_time, o.end_time) || null, color: o.category.color, order: i };
+          if (!o.run_start) return [{ title: o.title, start: o.date, allDay: true, classNames: o.dday ? ['is-dday'] : [], extendedProps: ext }];
+          // 이어서 보기를 켠 일정은 막대 하나로
+          const key = `${o.title}@${o.run_start}~${o.run_end}`;
+          if (bars.has(key)) return [];
+          bars.add(key);
+          return [{ title: o.title, start: o.run_start, end: addDays(o.run_end, 1), allDay: true, classNames: ['is-bar', ...(o.dday ? ['is-dday'] : [])], extendedProps: { ...ext, bar: true } }];
+        }),
         ...holidays.map((h) => ({ start: h.date, allDay: true, display: 'background', classNames: ['holiday-bg'], title: h.name, extendedProps: { holiday: true } })),
       ]);
       renderDay();
@@ -56,18 +62,26 @@ const calendar = new FullCalendar.Calendar(document.getElementById('sh-calendar'
   eventContent: (arg) => {
     const { time, holiday } = arg.event.extendedProps;
     if (holiday) return { domNodes: [el('span', { class: 'holiday-name' }, arg.event.title)] };
-    return { domNodes: [el('span', { class: 'ev' }, time ? el('span', { class: 'ev-time' }, time) : null, el('span', { class: 'ev-title' }, arg.event.title))] };
+    const bar = arg.event.extendedProps.bar;
+    return { domNodes: [el('span', { class: 'ev' }, time && (!bar || arg.isStart) ? el('span', { class: 'ev-time' }, time) : null, el('span', { class: 'ev-title' }, arg.event.title))] };
   },
   eventDidMount: (arg) => {
     if (arg.event.extendedProps.color) arg.el.style.setProperty('--cat', arg.event.extendedProps.color);
   },
-  eventClick: (info) => pick(toDateStr(info.event.start)),
+  eventClick: (info) => pick(info.event.extendedProps.bar ? dayAt(info.jsEvent) || toDateStr(info.event.start) : toDateStr(info.event.start)),
   dateClick: (info) => pick(info.dateStr),
   datesSet: () => {
     const d = calendar.getDate();
     titleEl.textContent = `${d.getFullYear()}년 ${d.getMonth() + 1}월`;
   },
 });
+
+// 막대에서 누른 자리의 날짜
+function dayAt(e) {
+  if (!e || !(e.clientX || e.clientY)) return null;
+  const td = document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.matches?.('td.fc-daygrid-day[data-date]'));
+  return td?.dataset.date || null;
+}
 
 function pick(date) {
   selected = date;

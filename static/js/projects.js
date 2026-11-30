@@ -10,12 +10,14 @@
 
 import { api } from './api.js';
 import { openMenu } from './ctxmenu.js';
+import { makeSortable } from './reorder.js';
 import { addDays, ask, daysBetween, ddayLabel, el, formatShort, formatTimeRange, icon, parseDateStr, toast, todayStr } from './utils.js';
 
 const STATUS = [['active', '진행 중'], ['paused', '잠시 멈춤'], ['done', '끝남']];
 const STATUS_NAME = Object.fromEntries(STATUS);
 const COLORS = ['#7C5CD6', '#3D6FD9', '#2BA5B5', '#3FA66B', '#D9A514', '#F08C2E', '#E5534B', '#D45A9A'];
 const MODE_KEY = 'my-calendar:project-mode';
+const HANDLE = 'M5 9h14M5 15h14';
 
 // ---------------------------------------------------------------- 기간 글자
 export function periodText(p) {
@@ -97,8 +99,15 @@ export function renderProjects(panel) {
   const done = all.filter((p) => p.status === 'done');
   const parts = [seg];
   if (mode === 'timeline') parts.push(timeline(panel, live));
-  else if (live.length) parts.push(el('ul', { class: 'pj-list' }, live.map((p) => projectRow(panel, p))));
-  else parts.push(el('p', { class: 'all-empty' }, '진행 중인 프로젝트가 없어요.'));
+  else if (live.length) {
+    // 진행 중 / 잠시 멈춤 묶음마다 ≡로 순서 바꾸기 (서버는 상태 → 순서로 줄 세운다)
+    for (const group of [live.filter((p) => p.status === 'active'), live.filter((p) => p.status === 'paused')].filter((g) => g.length)) {
+      const sortable = group.length > 1;
+      const ul = el('ul', { class: 'pj-list' }, group.map((p) => projectRow(panel, p, sortable)));
+      if (sortable) makeSortable(ul, { scroller: panel.bodyEl, onChange: () => reorder(panel) });
+      parts.push(ul);
+    }
+  } else parts.push(el('p', { class: 'all-empty' }, '진행 중인 프로젝트가 없어요.'));
   if (done.length) {
     const details = el('details', { class: 'done-group', open: panel.openDone.project },
       el('summary', {}, `끝난 프로젝트 ${done.length}개`),
@@ -109,7 +118,19 @@ export function renderProjects(panel) {
   return parts;
 }
 
-function projectRow(panel, p) {
+// 화면에 보이는 순서 그대로(끝난 것 포함) 전체 번호를 보낸다
+async function reorder(panel) {
+  const shown = [...panel.bodyEl.querySelectorAll('.pj-list > li[data-id]')].map((li) => Number(li.dataset.id));
+  const rest = (panel.data.projects || []).map((p) => p.id).filter((id) => !shown.includes(id));
+  const ids = [...shown, ...rest];
+  try {
+    await api.reorderProjects(ids);
+    const byId = new Map(panel.data.projects.map((p) => [p.id, p]));
+    panel.data.projects = ids.map((id) => byId.get(id));
+  } catch (e) { toast(e.message, 'error'); await panel.reload(); }
+}
+
+function projectRow(panel, p, sortable = false) {
   const left = leftText(p);
   const li = el('li', { class: ['pj-li', `is-${p.status}`].join(' '), style: { '--pj': p.color }, dataset: { id: String(p.id) } },
     el('button', { type: 'button', class: 'pj-main', onclick: () => showProject(panel, p.id) },
@@ -122,6 +143,7 @@ function projectRow(panel, p) {
         p.next_event ? el('span', { class: 'pj-next' }, `다음: ${formatShort(p.next_event.date)} ${p.next_event.title}`) : null),
       progressBar(p),
     ),
+    sortable ? el('button', { type: 'button', class: 'drag-handle', 'aria-label': `순서 바꾸기: ${p.title} (위아래 화살표로 이동)`, title: '끌어서 순서 바꾸기' }, icon(HANDLE)) : null,
   );
   li.addEventListener('contextmenu', (e) => openMenu(e, [
     { label: '열기', run: () => showProject(panel, p.id) },

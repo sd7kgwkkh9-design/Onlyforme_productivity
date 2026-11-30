@@ -156,6 +156,9 @@ export const api = {
   reorderDay: (date, itemIds) => request('PUT', `/api/days/${date}/order`, { item_ids: itemIds }),
   moveItem: (id, from, to) => request('POST', `/api/items/${id}/move`, { from, to }),
   copyItem: (id, dates) => request('POST', `/api/items/${id}/copy`, { dates }),
+  setSpan: (id, span) => request('PUT', `/api/items/${id}/span`, { span }),                   // 이어서 보기
+  setRun: (id, from, start, end) => request('PUT', `/api/items/${id}/run`, { from, start, end }), // 막대 옮기기·늘이기
+  reorderLater: (ids) => request('PUT', '/api/items/undated/order', { ids }),                  // '나중에' 순서
 
   // 루틴
   routines: (date) => cachedGet(date ? `/api/routines?${q({ date })}` : '/api/routines'),
@@ -257,6 +260,7 @@ export const api = {
   createWish: (payload) => request('POST', '/api/wishlist', payload),
   updateWish: (id, payload) => request('PUT', `/api/wishlist/${id}`, payload),
   deleteWish: (id) => request('DELETE', `/api/wishlist/${id}`),
+  reorderWishes: (ids) => request('PUT', '/api/wishlist/order', { ids }),
 
   // 동기화
   version: () => request('GET', '/api/version', undefined, { poll: true }),

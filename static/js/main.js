@@ -37,7 +37,7 @@ import { initSettings } from './settings.js';
 import { Sheet, configureSheets } from './sheet.js';
 import { STRIP_KEY, TopStrip } from './strip.js';
 import { startSync } from './sync.js';
-import { addDays, ask, el, formatShort, formatTimeRange, icon, paneDrag, toDateStr, toast, todayStr } from './utils.js';
+import { addDays, ask, daysBetween, el, formatShort, formatTimeRange, icon, paneDrag, toDateStr, toast, todayStr } from './utils.js';
 import { TimetableView, displayMode } from './timetable.js';
 import { WeekView, startOfWeek, weekTitle } from './week.js';
 
@@ -151,6 +151,51 @@ function toEvent(o, index) {
   };
 }
 
+// 이어서 보기를 켠 일정: 연달아 있는 날짜 덩어리 하나 → 막대 하나 (주가 바뀌면 FullCalendar가 다음 줄에서 이어 그린다)
+// 서버가 덩어리의 처음·끝(run_start·run_end)을 보는 기간 밖까지 알려 주므로, 달을 넘는 여행도 한 막대다.
+function itemEvents(items) {
+  const out = [];
+  const seen = new Set();
+  items.forEach((o, index) => {
+    if (!(o.span && o.run_start)) { out.push(toEvent(o, index)); return; }
+    const key = `${o.id}@${o.run_start}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({
+      id: `${key}~`,
+      title: o.title,
+      start: o.run_start,
+      end: addDays(o.run_end, 1),     // FullCalendar의 끝은 '그다음 날'
+      allDay: true,
+      durationEditable: true,         // 양 끝을 잡아 늘이고 줄이기
+      classNames: ['is-bar', ...(o.dday ? ['is-dday'] : [])],
+      extendedProps: {
+        itemId: o.id, date: o.run_start, bar: true, runStart: o.run_start, runEnd: o.run_end,
+        time: formatTimeRange(o.start_time, o.end_time) || null,
+        color: o.category.color, order: index, occ: o,
+      },
+    });
+  });
+  return out;
+}
+
+// 막대에서 누른 자리의 날짜 (막대는 첫날 칸 안에 그려져서 closest로는 첫날만 나온다)
+function dateAtPoint(x, y) {
+  if (!(x || y)) return null;
+  for (const node of document.elementsFromPoint(x, y)) {
+    if (node.matches?.('td.fc-daygrid-day[data-date]')) return node.dataset.date;
+  }
+  return null;
+}
+// 막대의 한 날짜를 가리키는 occ (오른쪽 클릭 메뉴·누르기). 막대가 아니면 그대로
+function occAt(event, e) {
+  const { occ, bar, runStart, runEnd } = event.extendedProps;
+  if (!bar || !occ) return occ;
+  const t = e?.changedTouches?.[0] || e;
+  const at = dateAtPoint(t?.clientX, t?.clientY);
+  return { ...occ, date: at && at >= runStart && at <= runEnd ? at : runStart };
+}
+
 // 시간표의 수업 → FullCalendar 이벤트 (보기 설정이 '같이'일 때만). 그날 일정보다 위에, 시작 시간 순서로.
 function toClassEvent(c) {
   const [h, m] = c.start_time.split(':').map(Number);
@@ -239,11 +284,12 @@ const calendar = new FullCalendar.Calendar(calendarEl, {
   fixedWeekCount: false,     // 그 달에 필요한 주(4~6주)만 표시
   dayMaxEvents: true,        // 칸에 다 안 들어가면 "+n"으로 접기
   eventDisplay: 'block',
-  eventOrder: 'order',
+  eventOrder: '-duration,order',   // 이어진 막대가 먼저(위), 나머지는 서버가 정한 순서
 
   // 일정을 다른 날짜로 끌어서 옮기기 (맥은 Option, 윈도우는 Alt를 누르고 있으면 바로 복사, 아니면 놓을 때 옮기기·복사를 고른다). 휴대폰은 꾹 누른 뒤 끌기.
   editable: true,
-  eventDurationEditable: false,
+  eventDurationEditable: false,   // 이어서 보기 막대만 일정마다 켠다
+  eventResizableFromStart: true,
   eventLongPressDelay: 350,
   eventDragStart: (info) => {
     state.dragging = true;
@@ -257,6 +303,7 @@ const calendar = new FullCalendar.Calendar(calendarEl, {
     setTimeout(() => { state.dragging = false; }, 50); // 손을 뗄 때의 스와이프 판정이 끝난 뒤
   },
   eventDrop: (info) => dropEvent(info),
+  eventResize: (info) => resizeBar(info),
 
   // '5일' → '5'
   dayCellContent: (arg) => arg.dayNumberText.replace('일', ''),
@@ -280,7 +327,7 @@ const calendar = new FullCalendar.Calendar(calendarEl, {
             ...annivs.map(toAnnivEvent),
             ...repeats.map(toRepeatEvent),
             ...(displayMode() === 'with' ? classes.map(toClassEvent) : []),
-            ...items.map(toEvent), ...logs.map(toRoutineEvent),
+            ...itemEvents(items), ...logs.map(toRoutineEvent),
           ]);
           copyDrag.clearPlaceholders(); // 복사하는 동안 잠깐 보여 준 자리 표시는 진짜 복사본으로 바뀐다
           idle(prefetchNeighborMonths); // 지난달·다음 달을 미리 받아 둔다 → 넘기는 순간 바로 보인다
@@ -321,10 +368,13 @@ const calendar = new FullCalendar.Calendar(calendarEl, {
     if (kind === 'repeat') {
       return { domNodes: [el('span', { class: 'ev ev-repeat' }, time ? el('span', { class: 'ev-time' }, time) : null, el('span', { class: 'ev-title' }, arg.event.title))] };
     }
+    // 이어진 막대: 시간은 첫날에만, 다음 줄로 넘어간 조각에는 ‹ 표시
+    const bar = arg.event.extendedProps.bar;
     return {
       domNodes: [
         el('span', { class: 'ev' },
-          time ? el('span', { class: 'ev-time' }, time) : null,
+          bar && !arg.isStart ? el('span', { class: 'ev-cont', 'aria-hidden': 'true' }, '‹') : null,
+          time && (!bar || arg.isStart) ? el('span', { class: 'ev-time' }, time) : null,
           el('span', { class: 'ev-title' }, arg.event.title),
         ),
       ],
@@ -342,14 +392,14 @@ const calendar = new FullCalendar.Calendar(calendarEl, {
       decorateOne(arg.el);
     }
     // 두 손가락 클릭(오른쪽 클릭) → 수정 / 다른 날로 옮기기 / 다른 날로 복사 / 삭제
-    arg.el.addEventListener('contextmenu', (e) => (kind === 'routine' ? logMenu(e, log) : itemMenu(e, occ)));
+    arg.el.addEventListener('contextmenu', (e) => (kind === 'routine' ? logMenu(e, log) : itemMenu(e, occAt(arg.event, e))));
   },
 
   // 날짜 칸, 일정, "+n" 무엇을 눌러도 그 날짜가 열린다.
   dateClick: (info) => openDay(info.dateStr),
   eventClick: (info) => {
     info.jsEvent.preventDefault();
-    openDay(info.event.extendedProps.date || info.event.startStr.slice(0, 10));
+    openDay(occAt(info.event, info.jsEvent)?.date || info.event.extendedProps.date || info.event.startStr.slice(0, 10));
   },
   moreLinkClick: (info) => {
     openDay(toDateStr(info.date));
@@ -393,6 +443,11 @@ function prefetchNeighborMonths() {
 
 calendar.render();
 window.__appReady = true; // 달력이 그려졌으면 '화면을 불러오지 못했어요' 안내는 띄우지 않는다 (index.html)
+// 앱 파일 저장소 (static/sw.js): 화면 파일(JS·CSS·글꼴)만 기기에 따로 저장해서 열 때 받는 파일을 줄인다.
+// 일정 같은 내용은 저장하지 않고 늘 서버에서 받는다 (개인 데이터가 없어서 공용 PC에서도 남는 게 없다).
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  idle(() => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
 // 첫 화면 보여 주기: 이 파일의 나머지(띠·하루 칸·메모장)와 페이지에 실려 온 내용까지 다 그린 뒤,
 // 화면에 처음 그려지기 직전에 한 번에 보여 준다 → 띠가 늦게 생기면서 달력이 밀려 내려가는 덜컹거림이 없다.
 requestAnimationFrame(() => document.body.classList.remove('is-booting'));
@@ -923,11 +978,12 @@ const copyDrag = {
     }
   },
   // 놓은 칸에 바로 보여 주는 자리 표시 (저장 → 다시 불러오기가 끝나면 지운다)
-  addPlaceholder(event, date) {
+  addPlaceholder(event, date, end = null) {
     const p = calendar.addEvent({
       id: COPY_PLACEHOLDER,
       title: event.title,
       start: date,
+      ...(end ? { end } : {}),
       allDay: true,
       editable: false,
       classNames: [...event.classNames, 'is-copy-pending'],
@@ -959,6 +1015,7 @@ copyDrag.listen = (on) => {
 //   Option(Alt) + 끌기    → 같은 내용으로 새 일정을 만든다 (복사)
 // 어느 쪽이든 알림의 '되돌리기'로 바로 취소할 수 있다.
 async function dropEvent(info) {
+  if (info.oldEvent.extendedProps.bar) { await dropBar(info); return; }
   const { itemId, date: from, kind, log } = info.oldEvent.extendedProps;
   const to = info.event.startStr.slice(0, 10);
   const copyKey = copyDrag.decided || copyDrag.isKey(info.jsEvent);
@@ -987,6 +1044,64 @@ async function dropEvent(info) {
   }
 }
 
+// 이어진 막대를 끌어다 놓기: 기간 전체를 그만큼 옮기거나(같은 길이), Option(Alt)이면 기간째 복사
+async function dropBar(info) {
+  const { itemId, runStart, runEnd } = info.oldEvent.extendedProps;
+  const start = info.event.startStr.slice(0, 10);
+  const end = addDays(info.event.endStr.slice(0, 10), -1);
+  const copyKey = copyDrag.decided || copyDrag.isKey(info.jsEvent);
+  copyDrag.decided = false;
+  const action = copyKey ? 'copy' : await chooseDrop(pointOf(info.jsEvent, info.el), info.oldEvent.title, start);
+  if (!action) { info.revert(); return; }
+  let placeholder = null;
+  if (action === 'copy') {
+    info.revert();
+    placeholder = copyDrag.addPlaceholder(info.oldEvent, start, addDays(end, 1));
+  }
+  try {
+    if (action === 'copy') await copyRun(itemId, start, end);
+    else await moveRun(itemId, { runStart, runEnd }, start, end);
+    if (placeholder) placeholder.ready = true;
+    await refreshAll();
+    flashDate(start);
+  } catch (e) {
+    if (placeholder) { placeholder.event.remove(); copyDrag.placeholders = copyDrag.placeholders.filter((p) => p !== placeholder); }
+    if (action !== 'copy') info.revert();
+    toast(e.message, 'error');
+  }
+}
+
+// 막대의 양 끝을 잡아 늘이거나 줄였을 때
+async function resizeBar(info) {
+  const { itemId, runStart, runEnd } = info.oldEvent.extendedProps;
+  const start = info.event.startStr.slice(0, 10);
+  const end = addDays(info.event.endStr.slice(0, 10), -1);
+  try {
+    await moveRun(itemId, { runStart, runEnd }, start, end, '기간을');
+    await refreshAll();
+  } catch (e) {
+    info.revert();
+    toast(e.message, 'error');
+  }
+}
+
+const rangeText = (start, end) => (start === end ? formatShort(start) : `${formatShort(start)}~${formatShort(end)}`);
+const datesFrom = (start, end) => Array.from({ length: daysBetween(start, end) + 1 }, (_, i) => addDays(start, i));
+
+async function moveRun(itemId, { runStart, runEnd }, start, end, what = '') {
+  await api.setRun(itemId, runStart, start, end);
+  toast(`${what ? `${what} ` : ''}${rangeText(start, end)}로 ${what ? '바꿨어요' : '옮겼어요'}`, 'info', {
+    action: { label: '되돌리기', run: () => undo(() => api.setRun(itemId, start, runStart, runEnd)) },
+  });
+}
+
+async function copyRun(itemId, start, end) {
+  const created = await api.copyItem(itemId, datesFrom(start, end));
+  toast(`${rangeText(start, end)}에 복사했어요`, 'info', {
+    action: { label: '되돌리기', run: () => undo(() => api.deleteItem(created.id)) },
+  });
+}
+
 // ---- 5-2b. 놓은 뒤 '옮기기 / 복사 / 취소' 고르기
 //   실수로 옮겨지는 일이 없고, Option(Alt) 키를 몰라도 복사할 수 있다. 키보드: Enter = 옮기기, C = 복사, Esc = 취소
 function chooseDrop({ x, y }, name, to) {
@@ -1011,6 +1126,7 @@ function pointOf(jsEvent, fallbackEl) {
 // 끌어 온 것(일정의 한 날짜 · 루틴 기록)을 to 날짜로 옮기거나 복사한다. 오른쪽 칸 → 달력, 달력 → 오른쪽 칸이 같이 쓴다
 //   what: {type: 'item', id, date, title} | {type: 'log', log}
 async function dropTo(what, to, { x, y, copyKey = false }) {
+  if (what.type === 'bar') { await dropBarTo(what, to, { x, y, copyKey }); return; }
   const from = what.type === 'log' ? what.log.date : what.date;
   if (!to || to === from) return;
   const name = what.type === 'log' ? logLabel(what.log) : what.title;
@@ -1019,6 +1135,20 @@ async function dropTo(what, to, { x, y, copyKey = false }) {
   try {
     if (what.type === 'log') await (action === 'copy' ? copyLog(what.log, to) : moveLog(what.log, to));
     else await (action === 'copy' ? copyItem(what.id, to) : moveItem(what.id, from, to));
+    await refreshAll();
+    flashDate(to);
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+// 막대를 오른쪽 칸에 놓으면: 그 날짜부터 같은 길이로
+async function dropBarTo(bar, to, { x, y, copyKey }) {
+  if (!to || to === bar.runStart) return;
+  const end = addDays(to, daysBetween(bar.runStart, bar.runEnd));
+  const action = copyKey ? 'copy' : await chooseDrop({ x, y }, bar.title, to);
+  if (!action) return;
+  try {
+    if (action === 'copy') await copyRun(bar.id, to, end);
+    else await moveRun(bar.id, bar, to, end);
     await refreshAll();
     flashDate(to);
   } catch (err) { toast(err.message, 'error'); }
@@ -1045,10 +1175,12 @@ const paneDrop = {
     this.over = false;
     paneHost.classList.remove('is-drop-target');
     if (!over) return;
-    const { itemId, date, kind, log } = info.event.extendedProps;
+    const { itemId, date, kind, log, bar, runStart, runEnd } = info.event.extendedProps;
     const copyKey = copyDrag.decided;
     copyDrag.decided = false;
-    const what = kind === 'routine' ? { type: 'log', log } : { type: 'item', id: itemId, date, title: info.event.title };
+    const what = kind === 'routine' ? { type: 'log', log }
+      : bar ? { type: 'bar', id: itemId, runStart, runEnd, title: info.event.title }
+        : { type: 'item', id: itemId, date, title: info.event.title };
     setTimeout(() => dropTo(what, paneSheet.day, { x, y, copyKey }), 0); // FullCalendar가 끌기를 다 끝낸 뒤
   },
 };
@@ -1096,14 +1228,52 @@ async function undo(fn) {
 
 // ---- 5-4. 오른쪽 클릭(두 손가락 클릭) 메뉴: 수정 / 다른 날로 옮기기 / 다른 날로 복사 / 삭제
 //   월간·주간 화면, 하루 목록(오른쪽 칸·팝업) 어디서나 같은 메뉴. sheet: 하루 목록에서 열었으면 그 창
+//   이어서 보기를 켠 일정은 옮기기·복사가 기간 전체에 적용된다. 연달아 있는 날짜가 있으면 '이어서 보기' 켜고 끄기
 function itemMenu(e, occ, sheet = null) {
   if (!occ) return;
+  const bar = occ.span && occ.run_start;
   openMenu(e, [
     { label: '수정', run: () => editOccurrence(occ, sheet) },
-    { label: '다른 날로 옮기기…', run: () => moveTo(occ) },
-    { label: '다른 날로 복사…', run: () => copyTo(occ) },
+    { label: bar ? '기간 옮기기…' : '다른 날로 옮기기…', run: () => (bar ? moveBarTo(occ) : moveTo(occ)) },
+    { label: bar ? '기간 복사…' : '다른 날로 복사…', run: () => (bar ? copyBarTo(occ) : copyTo(occ)) },
+    occ.run_start ? { label: occ.span ? '이어서 보기 끄기' : '이어서 보기', run: () => toggleSpan(occ) } : null,
     { label: '삭제', danger: true, run: () => deleteOccurrence(occ) },
-  ], { title: occ.title });
+  ].filter(Boolean), { title: occ.title });
+}
+
+async function toggleSpan(occ) {
+  const on = !occ.span;
+  try {
+    await api.setSpan(occ.id, on);
+    toast(on ? `'${occ.title}'을(를) 막대로 이어 보여 줘요` : '날짜마다 따로 보여 줘요', 'info', {
+      action: { label: '되돌리기', run: () => undo(() => api.setSpan(occ.id, !on)) },
+    });
+    await refreshAll();
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function moveBarTo(occ) {
+  const run = { runStart: occ.run_start, runEnd: occ.run_end };
+  const to = await pickDate({ title: '언제부터로 옮길까요?', from: run.runStart, hint: `'${occ.title}' ${rangeText(run.runStart, run.runEnd)} — 같은 길이로 옮겨요.` });
+  if (!to || to === run.runStart) return;
+  const end = addDays(to, daysBetween(run.runStart, run.runEnd));
+  try {
+    await moveRun(occ.id, run, to, end);
+    await refreshAll();
+    flashDate(to);
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function copyBarTo(occ) {
+  const to = await pickDate({ title: '언제부터로 복사할까요?', from: occ.run_start, hint: `'${occ.title}' ${rangeText(occ.run_start, occ.run_end)} 기간째 새로 만들어요.` });
+  if (!to) return;
+  const end = addDays(to, daysBetween(occ.run_start, occ.run_end));
+  try {
+    await copyRun(occ.id, to, end);
+    await refreshAll();
+    flashDate(to);
+    if (wide.matches) openDay(to);
+  } catch (err) { toast(err.message, 'error'); }
 }
 
 function logMenu(e, log, sheet = null) {

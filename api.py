@@ -40,6 +40,7 @@ scope 설명
 
 import re
 from datetime import date as Date
+from datetime import timedelta
 from functools import lru_cache
 
 from flask import Blueprint, current_app, jsonify, request
@@ -163,6 +164,9 @@ def parse_item_payload(data, db):
     project_id = None                       # None = 안 바꿈, 0 = 프로젝트에서 빼기
     if "project_id" in data:
         project_id = parse_project_id(data.get("project_id"), db)
+    span = data.get("span")                 # 이어서 보기
+    if span is not None and not isinstance(span, bool):
+        raise ApiError("span은 true/false여야 해요.")
 
     return {
         "title": title,
@@ -174,6 +178,7 @@ def parse_item_payload(data, db):
         "dday": dday,
         "urgent": urgent,
         "project_id": project_id,
+        "span": span,
     }
 
 
@@ -190,13 +195,15 @@ def parse_project_id(value, db):
 
 
 def fill_unchanged(fields, row):
-    """수정 요청에 dday·urgent·project_id가 없으면 원래 일정의 값을 그대로 쓴다 (옛 화면에서 저장해도 표시가 사라지지 않게)."""
+    """수정 요청에 dday·urgent·project_id·span이 없으면 원래 일정의 값을 그대로 쓴다 (옛 화면에서 저장해도 표시가 사라지지 않게)."""
     if fields["dday"] is None:
         fields["dday"] = bool(row["dday"]) if row is not None else False
     if fields.get("urgent") is None:
         fields["urgent"] = bool(row["urgent"]) if row is not None else False
     if fields.get("project_id") is None:
         fields["project_id"] = (row["project_id"] or 0) if row is not None else 0
+    if fields.get("span") is None:
+        fields["span"] = bool(row["span"]) if row is not None else False
     return fields
 
 
@@ -279,6 +286,7 @@ def item_dict(db, row):
         "done": row["done_at"] is not None,   # 할 일 체크 (날짜가 없는 일정에서만 쓴다)
         "done_at": row["done_at"],
         "urgent": bool(row["urgent"]),        # 급한 할 일
+        "span": bool(row["span"]),            # 이어서 보기
         "project": project_brief(db, row["project_id"]),
     }
 
@@ -294,10 +302,10 @@ def project_brief(db, project_id):
 def insert_item(db, fields, keep_positions=None):
     fill_unchanged(fields, None)
     cur = db.execute(
-        "INSERT INTO items (title, memo, category_id, start_time, end_time, dday, urgent, project_id)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO items (title, memo, category_id, start_time, end_time, dday, urgent, project_id, span)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (fields["title"], fields["memo"], fields["category_id"], fields["start_time"], fields["end_time"],
-         int(fields["dday"]), int(fields["urgent"]), fields["project_id"] or None),
+         int(fields["dday"]), int(fields["urgent"]), fields["project_id"] or None, int(fields["span"])),
     )
     item_id = cur.lastrowid
     add_item_dates(db, item_id, fields["dates"], keep_positions)
@@ -433,10 +441,11 @@ def occurrence_list(db, start, end):
     """
     [start, end) 기간에 들어 있는 일정을 "날짜별로 한 줄씩" (end는 포함하지 않음).
     일정 하나가 3개 날짜에 들어 있으면 3줄이 나온다. /api/calendar, /api/day 에서도 같이 쓴다.
+    연달아 있는 날짜에는 그 덩어리의 처음·끝(run_start·run_end)을 붙인다 — 보는 기간 밖까지 이어져도 전체 기준.
     """
     rows = db.execute(
         """
-        SELECT d.date, i.id, i.title, i.memo, i.start_time, i.end_time, i.dday,
+        SELECT d.date, i.id, i.title, i.memo, i.start_time, i.end_time, i.dday, i.span,
                c.id AS c_id, c.name AS c_name, c.color AS c_color,
                (SELECT COUNT(*) FROM item_dates d2 WHERE d2.item_id = i.id) AS date_count
         FROM item_dates d
@@ -448,8 +457,10 @@ def occurrence_list(db, start, end):
         """,
         (start, end),
     ).fetchall()
-    return [
-        {
+    runs = runs_of(db, {r["id"] for r in rows if r["date_count"] > 1})
+    out = []
+    for r in rows:
+        o = {
             "id": r["id"],
             "date": r["date"],
             "title": r["title"],
@@ -459,9 +470,48 @@ def occurrence_list(db, start, end):
             "category": {"id": r["c_id"], "name": r["c_name"], "color": r["c_color"]},
             "date_count": r["date_count"],
             "dday": bool(r["dday"]),
+            "span": bool(r["span"]),
         }
-        for r in rows
-    ]
+        run = runs.get((r["id"], r["date"]))
+        if run:
+            o["run_start"], o["run_end"] = run
+        out.append(o)
+    return out
+
+
+def date_runs(dates):
+    """정렬된 날짜 목록 → 연달아 있는 덩어리 [(처음, 끝)] (하루짜리 덩어리는 뺀다)"""
+    runs, begin, prev = [], None, None
+    for d in dates:
+        day = Date.fromisoformat(d)
+        if prev is not None and (day - prev).days == 1:
+            prev = day
+            continue
+        if begin is not None and prev != begin:
+            runs.append((begin.isoformat(), prev.isoformat()))
+        begin = prev = day
+    if begin is not None and prev != begin:
+        runs.append((begin.isoformat(), prev.isoformat()))
+    return runs
+
+
+def runs_of(db, item_ids):
+    """{(일정 번호, 날짜): (덩어리 처음, 끝)} — 날짜가 여러 개인 일정만 한 번에"""
+    if not item_ids:
+        return {}
+    ids = sorted(item_ids)
+    marks = ",".join("?" * len(ids))
+    by_item = {}
+    for row in db.execute(f"SELECT item_id, date FROM item_dates WHERE item_id IN ({marks}) ORDER BY item_id, date", ids):
+        by_item.setdefault(row["item_id"], []).append(row["date"])
+    found = {}
+    for item_id, dates in by_item.items():
+        for begin, finish in date_runs(dates):
+            day = Date.fromisoformat(begin)
+            while day.isoformat() <= finish:
+                found[(item_id, day.isoformat())] = (begin, finish)
+                day += timedelta(days=1)
+    return found
 
 
 @bp.get("/occurrences")
@@ -490,10 +540,29 @@ def undated_items(db):
         SELECT i.*, c.name AS c_name, c.color AS c_color, c.is_default AS c_default
         FROM items i JOIN categories c ON c.id = i.category_id
         WHERE {UNDATED}
-        ORDER BY i.done_at IS NOT NULL, i.urgent DESC, i.done_at DESC, i.id DESC
+        ORDER BY i.done_at IS NOT NULL, i.urgent DESC, i.done_at DESC, i.later_pos, i.id DESC
         """
     ).fetchall()
     return [item_dict(db, r) for r in rows]
+
+
+@bp.put("/items/undated/order")
+def reorder_undated():
+    """
+    메모장 '나중에'에서 끌어서 바꾼 순서. 본문: {"ids": [5, 2, 9]} ← 한 묶음(⚡ 급한 일 또는 나머지)을 위에서부터.
+    새로 넣는 일은 later_pos가 0이라 늘 맨 위에 온다.
+    """
+    db = get_db()
+    ids = json_body().get("ids")
+    if not isinstance(ids, list) or not ids or not all(isinstance(i, int) for i in ids) or len(ids) != len(set(ids)):
+        raise ApiError("ids는 일정 번호(정수)의 목록이어야 해요.")
+    marks = ",".join("?" * len(ids))
+    found = db.execute(f"SELECT COUNT(*) AS n FROM items i WHERE i.id IN ({marks}) AND {UNDATED}", ids).fetchone()["n"]
+    if found != len(ids):
+        raise ApiError("목록이 바뀌었어요. 메모장을 다시 열어 주세요.", 409)
+    db.executemany("UPDATE items SET later_pos = ? WHERE id = ?", [(i + 1, item_id) for i, item_id in enumerate(ids)])
+    db.commit()
+    return jsonify(ids=ids)
 
 
 @bp.put("/items/<int:item_id>/urgent")
@@ -581,9 +650,9 @@ def update_item(item_id):
 
     db.execute(
         "UPDATE items SET title = ?, memo = ?, category_id = ?, start_time = ?, end_time = ?, dday = ?,"
-        " urgent = ?, project_id = ? WHERE id = ?",
+        " urgent = ?, project_id = ?, span = ? WHERE id = ?",
         (fields["title"], fields["memo"], fields["category_id"], fields["start_time"], fields["end_time"],
-         int(fields["dday"]), int(fields["urgent"]), fields["project_id"] or None, item_id),
+         int(fields["dday"]), int(fields["urgent"]), fields["project_id"] or None, int(fields["span"]), item_id),
     )
     if fields["dates"]:
         # 할 일에 날짜를 정해 주면 달력의 일정이 된다 → 체크 표시는 의미가 없어지므로 지운다
@@ -686,10 +755,60 @@ def copy_item(item_id):
         "dday": bool(row["dday"]),
         "urgent": bool(row["urgent"]),
         "project_id": row["project_id"] or 0,
+        "span": bool(row["span"]),
     }
     new_id = insert_item(db, fields)
     db.commit()
     return jsonify(item_dict(db, get_item_or_404(db, new_id))), 201
+
+
+@bp.put("/items/<int:item_id>/span")
+def set_item_span(item_id):
+    """이어서 보기 켜기·끄기. 본문: {"span": true}"""
+    db = get_db()
+    get_item_or_404(db, item_id)
+    span = json_body().get("span")
+    if not isinstance(span, bool):
+        raise ApiError("span은 true/false여야 해요.")
+    db.execute("UPDATE items SET span = ? WHERE id = ?", (int(span), item_id))
+    db.commit()
+    return jsonify(item_dict(db, get_item_or_404(db, item_id)))
+
+
+MAX_RUN_DAYS = 366
+
+
+@bp.put("/items/<int:item_id>/run")
+def set_item_run(item_id):
+    """
+    연달아 있는 날짜 덩어리 하나를 통째로 옮기거나 늘이고 줄인다 (달력에서 막대를 끌거나 끝을 잡아 늘였을 때).
+    본문: {"from": "2026-12-20", "start": "2026-12-21", "end": "2026-12-24"}
+      from: 바꿀 덩어리 안의 아무 날짜 / start~end: 새 기간 (끝 포함)
+    같은 일정의 다른 날짜는 그대로 두고, 두 기간에 다 들어 있는 날짜는 그날의 순서를 유지한다.
+    """
+    db = get_db()
+    get_item_or_404(db, item_id)
+    data = json_body()
+    src = require_item_date(db, item_id, data.get("from"))
+    begin = parse_date(data.get("start"), "시작 날짜")
+    finish = parse_date(data.get("end"), "끝 날짜")
+    if finish < begin:
+        raise ApiError("끝 날짜가 시작 날짜보다 빨라요.")
+    length = (Date.fromisoformat(finish) - Date.fromisoformat(begin)).days + 1
+    if length > MAX_RUN_DAYS:
+        raise ApiError(f"한 번에 {MAX_RUN_DAYS}일까지 이을 수 있어요.")
+
+    positions = {r["date"]: r["position"] for r in db.execute(
+        "SELECT date, position FROM item_dates WHERE item_id = ? ORDER BY date", (item_id,))}
+    run = next(((a, b) for a, b in date_runs(sorted(positions)) if a <= src <= b), (src, src))
+    old = {d for d in positions if run[0] <= d <= run[1]}
+    new = {(Date.fromisoformat(begin) + timedelta(days=k)).isoformat() for k in range(length)}
+    if len((set(positions) - old) | new) > MAX_DATES_PER_ITEM:
+        raise ApiError(f"날짜는 {MAX_DATES_PER_ITEM}개까지 넣을 수 있어요.")
+    db.executemany("DELETE FROM item_dates WHERE item_id = ? AND date = ?", [(item_id, d) for d in old - new])
+    add_item_dates(db, item_id, sorted(new - set(positions)))
+    db.commit()
+    return jsonify(item_dict(db, get_item_or_404(db, item_id)))
 
 
 # ---------------------------------------------------------------------------

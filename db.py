@@ -27,6 +27,8 @@ anniversaries         : 기념일 — 생일·기념일(매년, 음력 가능), 
 projects              : 프로젝트 — 몇 월까지 진행하는 일. 기간(정확한 날짜 또는 '1월 중'처럼 대략), 상태.
                         세부 할 일과 연결한 일정은 items.project_id로 잇는다
 items.urgent          : 급한 할 일(⚡) — 첫 화면 '오늘 챙길 것' 줄에 보인다
+items.span            : 이어서 보기 — 연달아 있는 날짜를 달력에 막대 하나로 (여행처럼). 켠 일정만
+items.later_pos       : 메모장 '나중에'에서 끌어서 바꾼 순서 (0 = 아직 안 바꿈, 새로 넣은 것은 맨 위)
 diaries               : 일기 — 날짜마다 하나(쓰고 싶은 날만). 본문 + 기분 이모지(선택). 공유 링크·구독·위젯에는 나가지 않는다
 
 meta        : 변경 번호(version) — 일정·카테고리·루틴·메모가 바뀔 때마다 1씩 커진다.
@@ -312,6 +314,7 @@ def migrate(conn):
       - items.urgent, items.project_id : 급한 할 일, 프로젝트. 습관·시간표·기념일·프로젝트 표는 SCHEMA가 만든다
       - day_marks.color      : 없앤 형광펜 → 칠해 둔 색을 비우고, 스티커 없이 색만 있던 날은 지운다
       - diaries              : 일기 — SCHEMA가 새로 만들어 준다
+      - items.span, items.later_pos : 이어서 보기, '나중에' 순서
     """
     if "end_time" not in column_names(conn, "items"):
         conn.execute("ALTER TABLE items ADD COLUMN end_time TEXT")
@@ -330,6 +333,10 @@ def migrate(conn):
         conn.execute("ALTER TABLE items ADD COLUMN urgent INTEGER NOT NULL DEFAULT 0")
     if "project_id" not in item_cols:
         conn.execute("ALTER TABLE items ADD COLUMN project_id INTEGER")
+    if "span" not in item_cols:
+        conn.execute("ALTER TABLE items ADD COLUMN span INTEGER NOT NULL DEFAULT 0")
+    if "later_pos" not in item_cols:
+        conn.execute("ALTER TABLE items ADD COLUMN later_pos INTEGER NOT NULL DEFAULT 0")
     goal_cols = column_names(conn, "goals")
     for name, definition in GOAL_COLUMNS_V11:
         if name not in goal_cols:

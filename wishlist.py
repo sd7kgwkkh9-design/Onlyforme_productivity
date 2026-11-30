@@ -5,6 +5,7 @@
   POST   /api/wishlist            더하기 {title, price?, url?, starred?, when?}
   PUT    /api/wishlist/<id>       고치기 (보낸 칸만)
   DELETE /api/wishlist/<id>       빼기 (샀거나 마음이 바뀌었을 때)
+  PUT    /api/wishlist/order      끌어서 바꾼 순서 {ids: [...]} (⭐ 묶음과 나머지 묶음은 따로 보낸다)
 
 - price: 원 단위 정수, 모르면 null. 합계는 가격을 적은 것만 더한다.
 - url  : 상품 페이지 주소. http(s)만 받는다 (javascript: 같은 주소로 스크립트가 실행되지 않게).
@@ -141,6 +142,20 @@ def update_wish(wish_id):
         db.execute(f"UPDATE wishlist SET {', '.join(f'{k} = ?' for k in f)} WHERE id = ?", (*f.values(), wish_id))
         db.commit()
     return jsonify(wish_dict(get_or_404(db, wish_id)))
+
+
+@bp.put("/wishlist/order")
+def reorder_wishes():
+    db = get_db()
+    ids = json_body().get("ids")
+    if not isinstance(ids, list) or not ids or not all(isinstance(i, int) for i in ids) or len(ids) != len(set(ids)):
+        raise ApiError("ids는 번호(정수)의 목록이어야 해요.")
+    marks = ",".join("?" * len(ids))
+    if db.execute(f"SELECT COUNT(*) AS n FROM wishlist WHERE id IN ({marks})", ids).fetchone()["n"] != len(ids):
+        raise ApiError("목록이 바뀌었어요. 메모장을 다시 열어 주세요.", 409)
+    db.executemany("UPDATE wishlist SET position = ? WHERE id = ?", [(i, wid) for i, wid in enumerate(ids)])
+    db.commit()
+    return jsonify(ids=ids)
 
 
 @bp.delete("/wishlist/<int:wish_id>")

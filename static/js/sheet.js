@@ -252,7 +252,7 @@ export class Sheet {
           ...o,
           sortable,
           toCalendar: this.kind === 'pane',
-          badge: o.date_count > 1 ? `${o.date_count}일` : null,
+          badge: runBadge(o) || (o.date_count > 1 ? `${o.date_count}일` : null),
           dday: o.dday && o.date >= todayStr() ? ddayLabel(daysBetween(todayStr(), o.date)) : null,
           onclick: () => this.editFromDay(o),
           oncontextmenu: shared.onItemMenu ? (e) => shared.onItemMenu(e, o, this) : null,
@@ -413,8 +413,8 @@ export class Sheet {
       }
     });
 
-    // --- 날짜 (여러 개)
-    const picker = new MultiDatePicker({ selected: initialDates, anchor: ctxDate });
+    // --- 날짜 (여러 개). 연달아 있는 날짜가 생기면 '이어서 보기' 스위치가 보인다
+    const picker = new MultiDatePicker({ selected: initialDates, anchor: ctxDate, onChange: (dates) => { spanField.hidden = !hasRun(dates); } });
 
     // --- 메모
     const memoInput = el('textarea', {
@@ -423,6 +423,12 @@ export class Sheet {
 
     // --- D-day 표시: 켜 두면 달력 위 띠에 'D-3 기말고사'처럼 남은 날이 보인다
     const ddayInput = el('input', { type: 'checkbox', id: `${uid}-f-dday`, class: 'f-dday', checked: Boolean(src?.dday) });
+    // --- 이어서 보기: 여행처럼 며칠 이어지는 일정을 달력에 막대 하나로. 연달아 있는 날짜가 있을 때만 보인다
+    const spanInput = el('input', { type: 'checkbox', id: `${uid}-f-span`, class: 'f-span', checked: Boolean(src?.span) });
+    const spanField = el('div', { class: 'field f-span-field', hidden: !hasRun(initialDates) },
+      el('label', { class: 'switch', for: `${uid}-f-span` }, spanInput, el('span', { class: 'switch-ui' }), '이어서 보기'),
+      el('p', { class: 'field-hint' }, '연달아 있는 날짜를 달력에 막대 하나로 이어 보여 줘요. 여행처럼 며칠 이어지는 일정에 켜 두세요.'),
+    );
 
     // --- 프로젝트: 끝난 프로젝트는 지금 묶여 있는 것만 보인다
     const currentProject = isEdit ? item.project?.id ?? null : pre.project_id ?? null;
@@ -448,6 +454,7 @@ export class Sheet {
         ),
       ),
       fieldset('날짜', picker.root),
+      spanField,
       el('div', { class: 'field' },
         el('label', { class: 'switch', for: `${uid}-f-dday` }, ddayInput, el('span', { class: 'switch-ui' }), 'D-day로 표시'),
         el('p', { class: 'field-hint' }, '달력 위쪽에 남은 날짜가 보여요. 시험·마감처럼 꼭 챙길 일정에 켜 두세요.'),
@@ -471,6 +478,7 @@ export class Sheet {
         dates: picker.dates,
         dday: ddayInput.checked,
         urgent: urgentInput.checked,
+        span: spanInput.checked,
         ...(projectSelect ? { project_id: projectSelect.value ? Number(projectSelect.value) : null } : {}),
       };
       if (!payload.title) return showError(errorEl, '제목을 입력해 주세요.', titleInput);
@@ -508,7 +516,7 @@ export class Sheet {
             prefill: {
               title: titleInput.value.trim() || item.title, memo: memoInput.value, category_id: catChips.value,
               start_time: hasTime.checked ? startField.value : null, end_time: hasTime.checked ? endField.value : null,
-              dday: ddayInput.checked, dates: picker.dates, urgent: urgentInput.checked,
+              dday: ddayInput.checked, dates: picker.dates, urgent: urgentInput.checked, span: spanInput.checked,
               project_id: projectSelect?.value ? Number(projectSelect.value) : null,
             },
           }),
@@ -694,6 +702,18 @@ export class Sheet {
 }
 
 // ======================================================================= 화면 조각
+
+// 날짜 목록에 연달아 있는 두 날이 있는지 (이어서 보기 스위치를 보여 줄지)
+function hasRun(dates) {
+  const sorted = [...dates].sort();
+  return sorted.some((d, i) => i > 0 && addDays(sorted[i - 1], 1) === d);
+}
+
+// 이어서 보기를 켠 일정의 '2/4일째'
+function runBadge(o) {
+  if (!o.span || !o.run_start) return null;
+  return `${daysBetween(o.run_start, o.date) + 1}/${daysBetween(o.run_start, o.run_end) + 1}일째`;
+}
 
 // 일정 한 줄 (하루 목록)
 //   showTime=false : 시간 칸을 아예 빼서 제목을 왼쪽에 붙인다 (시간 있는 일정이 하나도 없는 목록용)

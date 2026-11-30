@@ -11,7 +11,7 @@
 import { api, prefetch } from './api.js';
 import { slideIn } from './gestures.js';
 import { holidaysBetween } from './holidays.js';
-import { WEEKDAYS, addDays, el, formatLong, formatTimeRange, parseDateStr, toDateStr, todayStr } from './utils.js';
+import { WEEKDAYS, addDays, daysBetween, el, formatLong, formatTimeRange, parseDateStr, toDateStr, todayStr } from './utils.js';
 import { applyMark, setMarks } from './decor.js';
 import { decorateTimed, weatherBadge } from './weather.js';
 import { displayMode } from './timetable.js';
@@ -176,9 +176,10 @@ export class WeekView {
       el('span', { class: 'wk-col-body' },
         this.extra.mode === 'with' ? this.classNodes(date) : null,
         items.map((o) =>
-          el('span', { class: o.dday ? 'wk-chip is-dday' : 'wk-chip', style: { '--cat': o.category.color }, dataset: wxData(o, true), oncontextmenu: (e) => this.onItemMenu(e, o) },
-            o.start_time || o.end_time ? el('span', { class: 'wk-time', dataset: { wxSlot: '' } }, formatTimeRange(o.start_time, o.end_time)) : null,
+          el('span', { class: chipClass('wk-chip', o), style: { '--cat': o.category.color }, dataset: wxData(o, true), oncontextmenu: (e) => this.onItemMenu(e, o) },
+            showTime(o) ? el('span', { class: 'wk-time', dataset: { wxSlot: '' } }, formatTimeRange(o.start_time, o.end_time)) : null,
             el('span', { class: 'wk-title' }, o.title),
+            runLabel(o),
           )),
         // 루틴 기록은 그날 일정 아래에 '🏃 운동'처럼
         logs.map((l) =>
@@ -237,9 +238,9 @@ export class WeekView {
         this.annivNodes(date),
         this.extra.mode === 'with' ? this.classNodes(date) : null,
         items.map((o) =>
-          el('span', { class: o.dday ? 'wk-item is-dday' : 'wk-item', style: { '--cat': o.category.color }, dataset: wxData(o, false), oncontextmenu: (e) => this.onItemMenu(e, o) },
-            el('span', { class: 'wk-time', dataset: { wxSlot: '' } }, formatTimeRange(o.start_time, o.end_time)),
-            el('span', { class: 'wk-title' }, o.title),
+          el('span', { class: chipClass('wk-item', o), style: { '--cat': o.category.color }, dataset: wxData(o, false), oncontextmenu: (e) => this.onItemMenu(e, o) },
+            el('span', { class: 'wk-time', dataset: { wxSlot: '' } }, showTime(o) ? formatTimeRange(o.start_time, o.end_time) : ''),
+            el('span', { class: 'wk-title' }, o.title, runLabel(o)),
             o.memo ? el('span', { class: 'wk-memo' }, o.memo.split('\n')[0]) : null,
           )),
         logs.map((l) =>
@@ -278,4 +279,17 @@ function readLayout() {
   } catch {
     return 'row';
   }
+}
+
+// 이어서 보기를 켠 일정: 날마다 '2/4일째'를 붙이고 시간은 첫날에만, 앞뒤 날과 이어지는 쪽은 모서리를 펴서 이어진 것처럼
+const isRun = (o) => Boolean(o.span && o.run_start);
+function chipClass(base, o) {
+  return [base, o.dday ? 'is-dday' : '', isRun(o) ? 'is-run' : '',
+    isRun(o) && o.date !== o.run_start ? 'run-mid-start' : '', isRun(o) && o.date !== o.run_end ? 'run-mid-end' : '']
+    .filter(Boolean).join(' ');
+}
+const showTime = (o) => (o.start_time || o.end_time) && (!isRun(o) || o.date === o.run_start);
+function runLabel(o) {
+  if (!isRun(o)) return null;
+  return el('span', { class: 'wk-run' }, `${daysBetween(o.run_start, o.date) + 1}/${daysBetween(o.run_start, o.run_end) + 1}일째`);
 }

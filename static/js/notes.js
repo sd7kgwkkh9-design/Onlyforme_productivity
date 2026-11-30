@@ -516,14 +516,30 @@ export class NotesPanel {
         el('p', { class: 'muted' }, '📅를 눌러 날짜를 정하면 그날의 일정이 돼요.'),
       ));
     } else {
-      parts.push(el('ul', { class: 'todo-list' }, open.map((t) => this.todoRow(t))));
+      // ⚡ 급한 일 묶음과 나머지 묶음을 따로 — 각 묶음 안에서 ≡로 순서를 바꾼다 (급한 일은 늘 위)
+      const groups = [open.filter((t) => t.urgent), open.filter((t) => !t.urgent)].filter((g) => g.length);
+      for (const group of groups) {
+        const sortable = group.length > 1;
+        const ul = el('ul', { class: 'todo-list' }, group.map((t) => this.todoRow(t, { sortable })));
+        if (sortable) makeSortable(ul, { scroller: this.bodyEl, onChange: (ids) => this.reorderTodos(ids) });
+        parts.push(ul);
+      }
       parts.push(el('p', { class: 'list-hint' }, canDrag.matches
-        ? '📅로 날짜를 정하거나, 달력의 날짜로 끌어다 놓으면 일정이 돼요.'
-        : '📅로 날짜를 정하면 그날의 일정이 돼요.'));
+        ? '📅로 날짜를 정하거나, 달력의 날짜로 끌어다 놓으면 일정이 돼요. ≡로 순서를 바꿔요.'
+        : '📅로 날짜를 정하면 그날의 일정이 돼요. ≡로 순서를 바꿔요.'));
     }
     if (done.length) parts.push(this.doneGroup('todo', `예전에 완료한 할 일 ${done.length}개`, done.map((t) => this.todoRow(t)),
       el('button', { type: 'button', class: 'link-btn danger', onclick: () => this.clearDone(done.length) }, '완료한 할 일 비우기')));
     return parts;
+  }
+
+  async reorderTodos(ids) {
+    try {
+      await api.reorderLater(ids);
+      const pos = new Map(ids.map((id, i) => [id, i]));
+      const moved = this.data.todos.filter((t) => pos.has(t.id)).sort((a, b) => pos.get(a.id) - pos.get(b.id));
+      this.data.todos = this.data.todos.map((t) => (pos.has(t.id) ? moved.shift() : t));
+    } catch (e) { toast(e.message, 'error'); await this.reload(); }
   }
 
   doneGroup(kind, summary, rows, extra = null) {
@@ -536,7 +552,7 @@ export class NotesPanel {
     return details;
   }
 
-  todoRow(item, { onToggle = null } = {}) {
+  todoRow(item, { onToggle = null, sortable = false } = {}) {
     const time = formatTimeRange(item.start_time, item.end_time);
     const meta = [
       item.category.is_default ? null : el('span', { class: 'todo-cat' }, el('span', { class: 'dot' }), item.category.name),
@@ -570,6 +586,7 @@ export class NotesPanel {
         type: 'button', class: 'icon-btn sm todo-delete', 'aria-label': `'${item.title}' 지우기`, title: '지우기 (되돌리기 가능)',
         onclick: () => this.removeTodo(item),
       }, icon(ICON.x)),
+      sortable ? el('button', { type: 'button', class: 'drag-handle', 'aria-label': `순서 바꾸기: ${item.title} (위아래 화살표로 이동)`, title: '끌어서 순서 바꾸기' }, icon(ICON.handle)) : null,
     );
     li.addEventListener('contextmenu', (e) => openMenu(e, [
       { label: '수정', run: () => this.onOpenItem(item) },
@@ -583,6 +600,8 @@ export class NotesPanel {
     if (!item.done && canDrag.matches) {
       li.draggable = true;
       li.title = '달력의 날짜로 끌어다 놓으면 그날의 일정이 돼요';
+      // ≡를 잡으면 순서 바꾸기, 줄을 잡으면 달력으로 (≡를 누르는 동안은 줄 끌기를 끈다)
+      li.addEventListener('pointerdown', (e) => { li.draggable = !e.target.closest('.drag-handle'); });
       li.addEventListener('dragstart', (e) => {
         dragState.itemId = item.id;
         e.dataTransfer.effectAllowed = 'move';

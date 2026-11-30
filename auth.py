@@ -124,7 +124,7 @@ def login_required():
 
 # 로그인 없이 열리는 주소: 토큰이 열쇠인 공유·구독·위젯, 패스키로 로그인하기
 PUBLIC_PREFIXES = ("/static/", "/v/", "/ical/", "/w/")
-PUBLIC_PATHS = ("/login", "/logout", "/auth/passkey/options", "/auth/passkey/verify")
+PUBLIC_PATHS = ("/login", "/logout", "/auth/passkey/options", "/auth/passkey/verify", "/sw.js")
 # 잠겨 있어도 열리는 주소: 잠금 화면과 그 화면에서 쓰는 것
 UNLOCK_PATHS = ("/unlock", "/logout", "/auth/passkey/options", "/auth/passkey/verify")
 

@@ -276,6 +276,8 @@ def shared_events(token):
             "end_time": o["end_time"],
             "category": {"name": o["category"]["name"], "color": o["category"]["color"]},
             "dday": o["dday"],
+            # 이어서 보기: 막대로 묶을 기간 (일정 번호는 내보내지 않는다)
+            **({"run_start": o["run_start"], "run_end": o["run_end"]} if o["span"] and o.get("run_start") else {}),
         }
         for o in visible_items(get_db(), opts, start, end)
     ]
@@ -311,14 +313,33 @@ def ical_feed(token):
     cal.add("x-published-ttl", "PT1H")
 
     alarm = opts.get("alarm")
+    runs_done = set()
     for o in visible_items(db, opts, start, end):
         ev = Event()
-        ev.add("uid", f"item-{o['id']}-{o['date']}@{host}")
         ev.add("dtstamp", stamp)
         ev.add("summary", ("⭐ " if o["dday"] else "") + o["title"])
         day = Date.fromisoformat(o["date"])
         st, et = o["start_time"], o["end_time"]
-        if st:
+        run = o["span"] and o.get("run_start")
+        if run:
+            # 이어서 보기: 연달아 있는 날짜를 한 덩어리 일정으로 (구독한 앱에서도 막대 하나)
+            if (o["id"], o["run_start"]) in runs_done:
+                continue
+            runs_done.add((o["id"], o["run_start"]))
+            ev.add("uid", f"item-{o['id']}-{o['run_start']}-run@{host}")
+        else:
+            ev.add("uid", f"item-{o['id']}-{o['date']}@{host}")
+        if run:
+            first, last = Date.fromisoformat(o["run_start"]), Date.fromisoformat(o["run_end"])
+            if st:
+                ev.add("dtstart", datetime.combine(first, Time.fromisoformat(st), KST))
+                ev.add("dtend", datetime.combine(last, Time.fromisoformat(et), KST) if et
+                       else datetime.combine(last + timedelta(days=1), Time(0, 0), KST))
+            else:
+                ev.add("dtstart", first)
+                ev.add("dtend", last + timedelta(days=1))
+                ev.add("transp", "TRANSPARENT")
+        elif st:
             begin = datetime.combine(day, Time.fromisoformat(st), KST)
             ev.add("dtstart", begin)
             if et and et > st:
@@ -440,12 +461,37 @@ WEEKDAYS = "월화수목금토일"
 
 
 def widget_item(o):
-    return {
+    out = {
         "title": o["title"],
         "start": o["start_time"],
         "end": o["end_time"],
         "color": o["category"]["color"],
         "category": o["category"]["name"],
+    }
+    if o.get("span") and o.get("run_start"):   # 이어서 보기: '2/4일째'
+        first = Date.fromisoformat(o["run_start"])
+        out["run"] = f"{(Date.fromisoformat(o['date']) - first).days + 1}/{(Date.fromisoformat(o['run_end']) - first).days + 1}일째"
+    return out
+
+
+def widget_month(db, opts, today):
+    """크게 위젯의 달력: 이번 달 날짜마다 일정 색(최대 3개), 공휴일. 첫 칸은 일요일."""
+    first = today.replace(day=1)
+    nxt = (first + timedelta(days=32)).replace(day=1)
+    dots = {}
+    for o in visible_items(db, opts, first.isoformat(), nxt.isoformat()):
+        colors = dots.setdefault(str(int(o["date"][8:])), [])
+        if len(colors) < 3 and o["category"]["color"] not in colors:
+            colors.append(o["category"]["color"])
+    holidays = []
+    if holidays_lib is not None:
+        holidays = [int(d[8:]) for d in korean_holidays(first.year) if first.isoformat() <= d < nxt.isoformat()]
+    return {
+        "year": first.year, "month": first.month,
+        "first_weekday": (first.weekday() + 1) % 7,     # 0 = 일요일
+        "days": (nxt - first).days,
+        "dots": dots,
+        "holidays": holidays,
     }
 
 
@@ -474,6 +520,7 @@ def widget_data(token):
       class    : 다음 수업 (시간표) — 오늘 지금 이후, 없으면 7일 안의 첫 수업
       urgent   : 급한 할 일
       habits   : 습관과 오늘 횟수
+      month    : 이번 달 달력 (크게 위젯) — 날짜마다 일정 색, 공휴일
     """
     row, opts = find_link("widget", token)
     db = get_db()
@@ -509,7 +556,7 @@ def widget_data(token):
         "today": [widget_item(o) for o in today_items],
         "next": {**widget_item(nxt), "day": nxt_day} if nxt else None,
         "tomorrow": [widget_item(o) for o in tomorrow_items[:4]],
-        "ddays": [{"title": d["title"], "days_left": d["days_left"], "kind": d["kind"], "color": d["color"]} for d in ov["ddays"][:3]],
+        "ddays": [{"title": d["title"], "days_left": d["days_left"], "kind": d["kind"], "color": d["color"]} for d in ov["ddays"][:5]],
         "year": {
             "year": ov["year"]["year"],
             "percent": ov["year"]["percent"],
@@ -530,6 +577,7 @@ def widget_data(token):
         "class": widget_class(next_class(db, today, hhmm), today),
         "urgent": [u["title"] for u in ov["urgent"][:3]],
         "habits": [{"emoji": h["emoji"], "name": h["name"], "count": h["count"], "target": h["target"]} for h in ov["habits"][:4]],
+        "month": widget_month(db, opts, today),
     }
     res = jsonify(data)
     res.headers["Cache-Control"] = "no-store"

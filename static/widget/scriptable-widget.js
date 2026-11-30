@@ -7,10 +7,10 @@
 //   4. 홈 화면 편집 → 위젯 추가 → Scriptable → 크기 고르기 → 위젯을 길게 눌러 Script에서 Onlyforme 고르기.
 //
 // 크기마다 보이는 것
-//   작게   : 날짜, 다음 일정, 오늘 일정 수, 가장 가까운 D-day, 올해 목표 하나
-//   중간   : 왼쪽 오늘 일정(4개), 오른쪽 D-day와 올해 목표 진행도
-//   크게   : 오늘 일정(7개), 내일 일정, D-day, 올해 목표 진행도, 오늘의 인생 목표
-//   잠금 화면: 다음 일정 / 한 줄 / 올해 목표 진행도(동그라미, 숫자 목표가 없으면 오늘 일정 수)
+//   작게   : 오늘 일정
+//   중간   : 왼쪽 오늘 일정, 오른쪽 가까운 D-day
+//   크게   : 이번 달 달력(오늘 동그라미, 일정 있는 날은 색 점) + 오늘 일정
+//   잠금 화면: 사각형 = 오늘 남은 일정 2개 + D-day / 한 줄 = 다음 일정 / 동그라미 = 올해 목표 진행도(없으면 오늘 일정 수)
 //
 // 이 파일 맨 위 세 줄은 캘린더가 채워 준다 (DATA_URL 안의 토큰이 열쇠라서 남에게 보내지 마세요).
 // 위젯 링크를 '끊으면' 이 위젯은 더 이상 새로 그려지지 않는다.
@@ -28,8 +28,8 @@ const ink = Color.dynamic(new Color("#141821"), new Color("#ECEFF4"));
 const muted = Color.dynamic(new Color("#5E6675"), new Color("#A3ABB9"));
 const faint = Color.dynamic(new Color("#8C94A3"), new Color("#7C8594"));
 const paper = Color.dynamic(new Color("#FFFFFF"), new Color("#1A1E25"));
-const track = Color.dynamic(new Color("#E4E8EF"), new Color("#2C323D"));
 const sun = Color.dynamic(new Color("#D64545"), new Color("#FF7B72"));
+const sat = Color.dynamic(new Color("#2F62C9"), new Color("#7AA2FF"));
 
 // ---------------------------------------------------------------- 데이터 (못 받으면 마지막으로 받은 것)
 async function loadData() {
@@ -79,20 +79,6 @@ function column(stack) {
   return c;
 }
 
-function bar(stack, ratio, width, height = 5) {
-  const b = stack.addStack();
-  b.size = new Size(width, height);
-  b.cornerRadius = height / 2;
-  b.backgroundColor = track;
-  b.layoutHorizontally();
-  const fill = b.addStack();
-  fill.size = new Size(Math.max(height, Math.round(width * Math.min(1, Math.max(0, ratio)))), height);
-  fill.cornerRadius = height / 2;
-  fill.backgroundColor = accent;
-  b.addSpacer();
-  return b;
-}
-
 function dot(stack, hex, h = 13) {
   const d = stack.addStack();
   d.size = new Size(3, h);
@@ -107,10 +93,6 @@ const dateTitle = (data) => {
   const [, m, d] = data.date.split("-").map(Number);
   return `${m}월 ${d}일 ${data.weekday}요일`;
 };
-const progressText = (g) => (g.measure === "check" ? "" : `${g.current}/${g.target}`);
-// 다음 수업 (시간표): '🎓 10:30 컴퓨터구조 · 공학관 301' (오늘이 아니면 '내일', '11/20(목)')
-const whenOf = (c) => (c.day === "today" ? "" : c.day === "tomorrow" ? "내일 " : `${c.day} `);
-const classText = (c) => `🎓 ${whenOf(c)}${c.start} ${c.title}${c.place ? ` · ${c.place}` : ""}`;
 
 function itemRow(stack, o, size = 13) {
   const r = row(stack);
@@ -120,21 +102,9 @@ function itemRow(stack, o, size = 13) {
     ? Font.semiboldMonospacedSystemFont(size - 1) : Font.semiboldSystemFont(size - 1);
   r.addSpacer(6);
   text(r, o.title, size, { weight: "medium" });
+  if (o.run) { r.addSpacer(4); text(r, o.run, size - 2.5, { color: faint }); }
   r.addSpacer();
   return r;
-}
-
-function goalRow(stack, g, width) {
-  const c = column(stack);
-  const top = row(c);
-  text(top, `${g.emoji ? `${g.emoji} ` : ""}${g.title}`, 11.5, { weight: "medium" });
-  top.addSpacer();
-  if (g.measure !== "check") text(top, progressText(g), 11, { weight: "bold", color: accent });
-  if (g.measure !== "check") {
-    c.addSpacer(3);
-    bar(c, g.current / (g.target || 1), width, 4);
-  }
-  return c;
 }
 
 function footer(stack, data) {
@@ -146,131 +116,141 @@ function footer(stack, data) {
 
 // ---------------------------------------------------------------- 크기별 화면
 function small(w, data) {
+  // 오늘 일정만 (들어가는 만큼, 넘치면 '+n개 더')
   text(w, dateTitle(data), 12, { weight: "bold", color: accent });
-  w.addSpacer(6);
-  if (data.next) {
-    text(w, data.next.day === "tomorrow" ? `내일 ${timeOf(data.next)}` : timeOf(data.next), 12, { weight: "semibold", color: muted });
-    text(w, data.next.title, 16, { weight: "bold", lines: 2 });
-  } else {
-    text(w, data.today.length ? "남은 시간 일정 없음" : "오늘 일정 없음", 15, { weight: "bold", lines: 2 });
-  }
-  text(w, `오늘 일정 ${data.today.length}개${data.todos ? ` · 할 일 ${data.todos}` : ""}`, 11, { color: muted });
-  if (data.class) text(w, classText(data.class), 11, { weight: "medium", color: muted });
+  w.addSpacer(7);
+  todayList(w, data, 5, 12);
   w.addSpacer();
-  if (data.ddays.length) {
-    const d = data.ddays[0];
-    const r = row(w);
-    text(r, ddayLabel(d.days_left), 11, { weight: "bold", color: d.days_left <= 3 ? sun : accent });
-    r.addSpacer(5);
-    text(r, d.title, 11, { weight: "medium" });
-    w.addSpacer(5);
-  }
-  const g = data.year.goals.find((x) => x.measure !== "check");
-  if (g) goalRow(w, g, 130);
 }
 
 function medium(w, data) {
+  // 왼쪽 오늘 일정, 오른쪽 가까운 D-day
   const body = row(w);
   body.topAlignContent();
   const left = column(body);
   text(left, dateTitle(data), 13, { weight: "bold", color: accent });
-  if (data.class) text(left, classText(data.class), 11, { weight: "medium", color: muted });
   left.addSpacer(7);
-  if (!data.today.length) text(left, "오늘 일정 없음", 13, { color: muted });
-  for (const o of data.today.slice(0, 4)) {
-    itemRow(left, o, 12.5);
-    left.addSpacer(5);
-  }
-  if (data.today.length > 4) text(left, `+${data.today.length - 4}개 더`, 10.5, { color: faint });
+  todayList(left, data, 5, 12.5);
   left.addSpacer();
   footer(left, data);
 
   body.addSpacer(12);
   const right = column(body);
-  right.size = new Size(118, 0);
-  for (const d of data.ddays.slice(0, 2)) {
+  right.size = new Size(122, 0);
+  text(right, "D-day", 11, { weight: "bold", color: muted });
+  right.addSpacer(5);
+  if (!data.ddays.length) text(right, "다가오는 D-day가 없어요", 11, { color: faint, lines: 2 });
+  for (const d of data.ddays.slice(0, 5)) {
     const r = row(right);
-    text(r, ddayLabel(d.days_left), 11, { weight: "bold", color: d.days_left <= 3 ? sun : accent });
-    r.addSpacer(4);
-    text(r, d.title, 11, { weight: "medium" });
+    text(r, ddayLabel(d.days_left), 11.5, { weight: "bold", color: d.days_left <= 3 ? sun : accent });
+    r.addSpacer(5);
+    text(r, d.title, 11.5, { weight: "medium" });
     r.addSpacer();
-    right.addSpacer(4);
+    right.addSpacer(5);
   }
   right.addSpacer();
-  const goals = data.year.goals.slice(0, 2);
-  if (goals.length) {
-    for (const g of goals) {
-      goalRow(right, g, 118);
-      right.addSpacer(6);
-    }
-  } else {
-    text(right, `${data.year.year} 목표가 아직 없어요`, 11, { color: faint });
-  }
 }
 
 function large(w, data) {
+  // 그 달 달력 (오늘 동그라미, 일정 있는 날은 카테고리 색 점) + 아래에 오늘 일정
+  const m = data.month;
   const head = row(w);
-  text(head, dateTitle(data), 15, { weight: "bold", color: accent });
+  text(head, `${m.month}월`, 17, { weight: "bold", color: accent });
+  head.addSpacer(6);
+  text(head, String(m.year), 12, { weight: "medium", color: faint });
   head.addSpacer();
-  if (data.life) {
-    w.addSpacer(2);
-    text(w, `🧭 ${data.life}`, 11.5, { color: muted });
+  text(head, `${data.weekday}요일`, 12, { weight: "medium", color: muted });
+  w.addSpacer(8);
+
+  const CELL_W = 41;
+  const names = row(w);
+  names.addSpacer();
+  "일월화수목금토".split("").forEach((n, i) => {
+    const c = names.addStack();
+    c.size = new Size(CELL_W, 14);
+    c.centerAlignContent();
+    text(c, n, 10, { weight: "semibold", color: i === 0 ? sun : i === 6 ? sat : faint });
+  });
+  names.addSpacer();
+  w.addSpacer(3);
+
+  const today = Number(data.date.slice(8));
+  const holidays = new Set(m.holidays || []);
+  const cells = [...Array(m.first_weekday).fill(0), ...Array.from({ length: m.days }, (_, i) => i + 1)];
+  while (cells.length % 7) cells.push(0);
+  const rows = cells.length / 7;
+  const cellH = rows > 5 ? 26 : 30;
+  for (let r = 0; r < rows; r += 1) {
+    const line = row(w);
+    line.addSpacer();
+    for (let i = 0; i < 7; i += 1) dayCell(line, cells[r * 7 + i], i, { today, holidays, dots: m.dots, w: CELL_W, h: cellH });
+    line.addSpacer();
   }
-  if (data.class) {
-    w.addSpacer(2);
-    text(w, `다음 수업 ${classText(data.class)}`, 11.5, { weight: "medium" });
-  }
-  w.addSpacer(10);
-  text(w, "오늘", 11, { weight: "bold", color: muted });
-  w.addSpacer(4);
-  if (!data.today.length) text(w, "일정 없음", 13, { color: faint });
-  for (const o of data.today.slice(0, 7)) {
-    itemRow(w, o, 13);
-    w.addSpacer(5);
-  }
-  if (data.tomorrow.length) {
-    w.addSpacer(6);
-    text(w, "내일", 11, { weight: "bold", color: muted });
-    w.addSpacer(4);
-    for (const o of data.tomorrow.slice(0, 3)) {
-      itemRow(w, o, 12);
-      w.addSpacer(4);
-    }
-  }
+
+  w.addSpacer(8);
+  todayList(w, data, rows > 5 ? 3 : 4, 12);
   w.addSpacer();
-  const bottom = row(w);
-  bottom.topAlignContent();
-  const dd = column(bottom);
-  for (const d of data.ddays.slice(0, 3)) {
-    const r = row(dd);
-    text(r, ddayLabel(d.days_left), 11, { weight: "bold", color: d.days_left <= 3 ? sun : accent });
-    r.addSpacer(4);
-    text(r, d.title, 11, { weight: "medium" });
-    dd.addSpacer(3);
-  }
-  bottom.addSpacer(12);
-  const gs = column(bottom);
-  gs.size = new Size(140, 0);
-  for (const g of data.year.goals.slice(0, 3)) {
-    goalRow(gs, g, 140);
-    gs.addSpacer(5);
-  }
-  w.addSpacer(6);
-  footer(w, data);
 }
 
-// 잠금 화면
-function rectangular(w, data) {
-  if (data.next) {
-    text(w, `${data.next.day === "tomorrow" ? "내일 " : ""}${timeOf(data.next)} ${data.next.title}`, 14, { weight: "bold" });
-  } else {
-    text(w, data.today.length ? `오늘 일정 ${data.today.length}개` : "오늘 일정 없음", 14, { weight: "bold" });
+function dayCell(line, day, weekday, { today, holidays, dots, w, h }) {
+  const c = line.addStack();
+  c.size = new Size(w, h);
+  c.layoutVertically();
+  c.centerAlignContent();
+  if (!day) return;
+  const top = row(c);
+  top.addSpacer();
+  const num = top.addStack();
+  num.size = new Size(20, 18);
+  num.cornerRadius = 9;
+  num.centerAlignContent();
+  const red = weekday === 0 || holidays.has(day);
+  if (day === today) num.backgroundColor = accent;
+  const color = day === today ? Color.white() : red ? sun : weekday === 6 ? sat : ink;
+  const t = text(num, String(day), 11.5, { weight: day === today ? "bold" : "medium", color, scale: 0.6 });
+  t.centerAlignText();
+  top.addSpacer();
+  const colors = (dots || {})[String(day)] || [];
+  const d = row(c);
+  d.addSpacer();
+  if (!colors.length) { const empty = d.addStack(); empty.size = new Size(4, 4); }
+  colors.forEach((hex, i) => {
+    if (i) d.addSpacer(2);
+    const dotStack = d.addStack();
+    dotStack.size = new Size(4, 4);
+    dotStack.cornerRadius = 2;
+    dotStack.backgroundColor = new Color(hex);
+  });
+  d.addSpacer();
+}
+
+// 오늘 일정 목록 (max개까지, 넘치면 '+n개 더'). 이어서 보기 일정은 '2/4일째'
+function todayList(stack, data, max, size) {
+  if (!data.today.length) {
+    text(stack, "오늘 일정 없음", size, { color: muted });
+    return;
   }
-  const d = data.ddays[0];
-  if (d) text(w, `${ddayLabel(d.days_left)} ${d.title}`, 12);
-  const g = data.year.goals.find((x) => x.measure !== "check");
-  if (data.class) text(w, classText(data.class), 12);
-  else if (g) text(w, `${g.emoji ? `${g.emoji} ` : ""}${g.title} ${progressText(g)}`, 12);
+  for (const o of data.today.slice(0, max)) {
+    itemRow(stack, o, size);
+    stack.addSpacer(4);
+  }
+  if (data.today.length > max) text(stack, `+${data.today.length - max}개 더`, size - 2, { color: faint });
+}
+
+// 잠금 화면 (사각형): 오늘 남은 일정 2개 + 가장 가까운 D-day. 남은 일정이 없으면 내일 첫 일정
+function rectangular(w, data) {
+  const now = data.updated;
+  const left = data.today
+    .filter((o) => !o.start || (o.end || o.start) >= now)
+    .sort((a, b) => (a.start || "99") < (b.start || "99") ? -1 : 1);
+  const lines = left.slice(0, 2).map((o) => `${o.start ? `${o.start} ` : ""}${o.title}`);
+  if (!lines.length && data.tomorrow.length) {
+    const t = data.tomorrow[0];
+    lines.push(`내일 ${t.start ? `${t.start} ` : ""}${t.title}`);
+  }
+  if (!lines.length) lines.push(data.today.length ? "오늘 일정 끝" : "오늘 일정 없음");
+  lines.forEach((l, i) => text(w, l, i === 0 ? 14 : 13, { weight: i === 0 ? "bold" : "medium" }));
+  for (const d of data.ddays.slice(0, 3 - lines.length)) text(w, `${ddayLabel(d.days_left)} ${d.title}`, 12);
 }
 
 function inline(w, data) {

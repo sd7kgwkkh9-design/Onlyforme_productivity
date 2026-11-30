@@ -1,19 +1,21 @@
 // 메모장의 '살 것' 탭 — 구매 예정 목록 (서버는 wishlist.py)
 //
 //   맨 위 칸에 `에어팟 프로 25만원`처럼 적고 Enter → 가격은 알아서 읽는다 (원·만원·천원, 쉼표). 상품 주소를 붙여 넣으면 링크로.
-//   ⭐ 꼭 살 것은 맨 위로. 언제쯤('12월', '세일하면')·링크·가격은 항목을 눌러서 고친다.
+//   ⭐ 꼭 살 것은 맨 위로, 묶음 안에서는 ≡로 순서를 바꾼다. 언제쯤('12월', '세일하면')·링크·가격은 항목을 눌러서 고친다.
 //   샀거나 마음이 바뀌면 오른쪽 클릭 → 삭제 (휴대폰은 눌러서 연 창의 삭제). 알림의 '되돌리기'로 되살린다.
 //   위쪽에 가격을 적은 것의 합계.
 // 나만 보는 목록이라 공유 링크·캘린더 구독·위젯에는 나가지 않는다. 검색·백업에는 들어간다.
 
 import { api } from './api.js';
 import { openMenu } from './ctxmenu.js';
+import { makeSortable } from './reorder.js';
 import { el, icon, toast } from './utils.js';
 
 const ICON = {
   star: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2',
   plus: 'M12 5v14M5 12h14',
+  handle: 'M5 9h14M5 15h14',
 };
 
 let data = null;         // {items, total, priced, starred_total, starred_count}
@@ -94,7 +96,7 @@ function draw({ focusCapture = false } = {}) {
 
   const items = data.items;
   const fresh = editing?.new ? el('ul', { class: 'wish-list wish-new' }, form(editing)) : null;
-  wrap.replaceChildren(
+  wrap.replaceChildren(...[   // 빈 자리(null)는 빼고 — replaceChildren은 null을 'null' 글자로 넣는다
     el('div', { class: 'capture' },
       el('div', { class: 'capture-row' },
         el('div', { class: 'capture-field' }, input,
@@ -102,11 +104,30 @@ function draw({ focusCapture = false } = {}) {
         el('button', { type: 'button', class: 'btn sm ghost capture-more', title: '가격·언제쯤·링크도 같이 적기', onclick: more }, '자세히'))),
     fresh,
     items.length ? summary() : null,
-    items.length
-      ? el('ul', { class: 'wish-list' }, items.map((w) => (w.id === editing?.id && !editing.new ? form(w) : row(w))))
-      : el('p', { class: 'notes-empty' }, '사고 싶은 것을 적어 두세요. 가격을 같이 적으면 모두 얼마인지 더해 드려요.'),
-  );
+    ...(items.length
+      ? lists(items)
+      : [el('p', { class: 'notes-empty' }, '사고 싶은 것을 적어 두세요. 가격을 같이 적으면 모두 얼마인지 더해 드려요.')]),
+  ].filter(Boolean));
   if (focusCapture) wrap.querySelector('.capture-input')?.focus();
+}
+
+// ⭐ 묶음과 나머지 묶음을 따로 그리고, 고치는 중이 아니면 묶음마다 ≡로 순서 바꾸기
+function lists(items) {
+  return [items.filter((w) => w.starred), items.filter((w) => !w.starred)].filter((g) => g.length).map((group) => {
+    const sortable = group.length > 1 && !editing;
+    const ul = el('ul', { class: 'wish-list' }, group.map((w) => (w.id === editing?.id && !editing.new ? form(w) : row(w, sortable))));
+    if (sortable) makeSortable(ul, { scroller: wrap.closest('.notes-body'), onChange: reorder });
+    return ul;
+  });
+}
+
+async function reorder(ids) {
+  try {
+    await api.reorderWishes(ids);
+    const pos = new Map(ids.map((id, i) => [id, i]));
+    const moved = data.items.filter((w) => pos.has(w.id)).sort((a, b) => pos.get(a.id) - pos.get(b.id));
+    data.items = data.items.map((w) => (pos.has(w.id) ? moved.shift() : w));
+  } catch (e) { toast(e.message, 'error'); await load(); }
 }
 
 function summary() {
@@ -116,10 +137,10 @@ function summary() {
     data.starred_count && data.starred_total ? el('span', { class: 'wish-summary-star' }, `⭐ 꼭 ${data.starred_count}개 ${won(data.starred_total)}`) : null);
 }
 
-function row(w) {
+function row(w, sortable = false) {
   const sub = [w.price != null ? won(w.price) : null, w.when || null].filter(Boolean);
   const edit = () => { editing = { id: w.id }; draw(); wrap.querySelector('.wish-form input')?.focus(); };
-  const li = el('li', { class: `wish-row${w.starred ? ' is-starred' : ''}` },
+  const li = el('li', { class: `wish-row${w.starred ? ' is-starred' : ''}`, dataset: { id: String(w.id) } },
     el('button', {
       type: 'button', class: 'icon-btn wish-star', 'aria-pressed': String(w.starred),
       'aria-label': w.starred ? `'${w.title}' 꼭 살 것 해제` : `'${w.title}' 꼭 살 것으로`, title: '꼭 살 것 (맨 위로)',
@@ -130,7 +151,8 @@ function row(w) {
       sub.length ? el('span', { class: 'wish-sub' }, sub.join(' · ')) : null),
     w.url
       ? el('a', { class: 'icon-btn wish-link', href: w.url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `'${w.title}' 상품 페이지 열기`, title: hostOf(w.url) }, icon(ICON.link))
-      : null);
+      : null,
+    sortable ? el('button', { type: 'button', class: 'drag-handle', 'aria-label': `순서 바꾸기: ${w.title} (위아래 화살표로 이동)`, title: '끌어서 순서 바꾸기' }, icon(ICON.handle)) : null);
   li.addEventListener('contextmenu', (e) => openMenu(e, [
     { label: '수정', run: edit },
     { label: w.starred ? '꼭 살 것 해제' : '⭐ 꼭 살 것으로', run: () => save(w, { starred: !w.starred }) },
