@@ -9,7 +9,8 @@
 // 크기마다 보이는 것
 //   작게   : 오늘 일정
 //   중간   : 왼쪽 오늘 일정, 오른쪽 가까운 D-day
-//   크게   : 이번 달 달력(오늘 동그라미, 일정 있는 날은 색 점) + 오늘 일정
+//   크게   : 이번 달 달력 하나로 꽉 채움 (날마다 일정 제목을 작은 글씨로, 넘치면 '+2')
+//   아주 크게: 홈 화면 한 페이지 (iOS 27부터, Scriptable은 최신 버전으로). 위는 크게와 같은 달력, 아래는 왼쪽 오늘 일정·오른쪽 D-day
 //   잠금 화면: 사각형 = 오늘 남은 일정 2개 + D-day / 한 줄 = 다음 일정 / 동그라미 = 올해 목표 진행도(없으면 오늘 일정 수)
 //
 // 이 파일 맨 위 세 줄은 캘린더가 채워 준다 (DATA_URL 안의 토큰이 열쇠라서 남에게 보내지 마세요).
@@ -112,6 +113,7 @@ function footer(stack, data) {
   if (data.offline) text(f, `⚠︎ 연결 안 됨 · ${data.updated} 기준`, 9.5, { color: sun });
   else text(f, `${data.updated} 업데이트`, 9.5, { color: faint });
   f.addSpacer();
+  return f;
 }
 
 // ---------------------------------------------------------------- 크기별 화면
@@ -135,12 +137,17 @@ function medium(w, data) {
   footer(left, data);
 
   body.addSpacer(12);
+  ddayColumn(body, data.ddays);
+}
+
+// 가까운 D-day 5개 (오른쪽 칸)
+function ddayColumn(body, ddays) {
   const right = column(body);
   right.size = new Size(122, 0);
   text(right, "D-day", 11, { weight: "bold", color: muted });
   right.addSpacer(5);
-  if (!data.ddays.length) text(right, "다가오는 D-day가 없어요", 11, { color: faint, lines: 2 });
-  for (const d of data.ddays.slice(0, 5)) {
+  if (!ddays.length) text(right, "다가오는 D-day가 없어요", 11, { color: faint, lines: 2 });
+  for (const d of ddays.slice(0, 5)) {
     const r = row(right);
     text(r, ddayLabel(d.days_left), 11.5, { weight: "bold", color: d.days_left <= 3 ? sun : accent });
     r.addSpacer(5);
@@ -151,77 +158,134 @@ function medium(w, data) {
   right.addSpacer();
 }
 
+const PAD = { top: 10, side: 8 };      // 크게·아주 크게의 바깥 여백
+
 function large(w, data) {
-  // 그 달 달력 (오늘 동그라미, 일정 있는 날은 카테고리 색 점) + 아래에 오늘 일정
-  const m = data.month;
-  const head = row(w);
-  text(head, `${m.month}월`, 17, { weight: "bold", color: accent });
-  head.addSpacer(6);
-  text(head, String(m.year), 12, { weight: "medium", color: faint });
-  head.addSpacer();
-  text(head, `${data.weekday}요일`, 12, { weight: "medium", color: muted });
-  w.addSpacer(8);
-
-  const CELL_W = 41;
-  const names = row(w);
-  names.addSpacer();
-  "일월화수목금토".split("").forEach((n, i) => {
-    const c = names.addStack();
-    c.size = new Size(CELL_W, 14);
-    c.centerAlignContent();
-    text(c, n, 10, { weight: "semibold", color: i === 0 ? sun : i === 6 ? sat : faint });
-  });
-  names.addSpacer();
-  w.addSpacer(3);
-
-  const today = Number(data.date.slice(8));
-  const holidays = new Set(m.holidays || []);
-  const cells = [...Array(m.first_weekday).fill(0), ...Array.from({ length: m.days }, (_, i) => i + 1)];
-  while (cells.length % 7) cells.push(0);
-  const rows = cells.length / 7;
-  const cellH = rows > 5 ? 26 : 30;
-  for (let r = 0; r < rows; r += 1) {
-    const line = row(w);
-    line.addSpacer();
-    for (let i = 0; i < 7; i += 1) dayCell(line, cells[r * 7 + i], i, { today, holidays, dots: m.dots, w: CELL_W, h: cellH });
-    line.addSpacer();
-  }
-
-  w.addSpacer(8);
-  todayList(w, data, rows > 5 ? 3 : 4, 12);
+  // 이번 달 달력 하나로 꽉 채운다: 날마다 일정 제목을 작은 글씨로 (들어가는 만큼, 넘치면 '+2')
+  w.setPadding(PAD.top, PAD.side, PAD.top, PAD.side);
+  monthGrid(w, data, largeSize());
   w.addSpacer();
 }
 
-function dayCell(line, day, weekday, { today, holidays, dots, w, h }) {
+function extraLarge(w, data) {
+  // 홈 화면 한 페이지 (4×6 칸): 위는 크게와 같은 달력, 아래는 왼쪽 오늘 일정·오른쪽 D-day
+  const size = largeSize();
+  w.setPadding(PAD.top, PAD.side, PAD.top, PAD.side);
+  monthGrid(w, data, size);
+  w.addSpacer(6);
+  const rule = w.addStack();
+  rule.size = new Size(size.width - PAD.side * 2, 1);
+  rule.backgroundColor = Color.dynamic(new Color("#141821", 0.1), new Color("#ECEFF4", 0.14));
+  w.addSpacer(8);
+
+  const body = row(w);
+  body.topAlignContent();
+  body.setPadding(0, 6, 0, 6);
+  const left = column(body);
+  text(left, "오늘 일정", 11, { weight: "bold", color: muted });
+  left.addSpacer(5);
+  // 달력 아래 남는 높이(아주 크게 - 크게 = 크게 높이 - 작게 한 변)에 들어가는 줄 수. 한 줄은 '+n개 더' 자리
+  const fits = Math.floor((size.height - size.small - 50) / 19) - 1;
+  todayList(left, data, Math.max(2, Math.min(8, fits)), 12);
+  body.addSpacer(12);
+  ddayColumn(body, data.ddays);
+  w.addSpacer();
+  footer(w, data).setPadding(0, 6, 0, 6);
+}
+
+// 이번 달 달력 (머리 + 요일 + 날짜 칸). 크기는 크게 위젯 하나만큼
+function monthGrid(w, data, { width, height }) {
+  const m = data.month;
+  const head = row(w);
+  text(head, `${m.month}월`, 14, { weight: "bold", color: accent });
+  head.addSpacer(5);
+  text(head, String(m.year), 10, { weight: "medium", color: faint });
+  head.addSpacer();
+  text(head, `${Number(data.date.slice(5, 7))}/${Number(data.date.slice(8))} ${data.weekday}요일`, 10, { weight: "medium", color: muted });
+  w.addSpacer(4);
+
+  const cellW = Math.floor((width - PAD.side * 2) / 7);
+  const names = row(w);
+  "일월화수목금토".split("").forEach((n, i) => {
+    const c = names.addStack();
+    c.size = new Size(cellW, 12);
+    c.centerAlignContent();
+    text(c, n, 9, { weight: "semibold", color: i === 0 ? sun : i === 6 ? sat : faint });
+  });
+  w.addSpacer(2);
+
+  const cells = [...Array(m.first_weekday).fill(0), ...Array.from({ length: m.days }, (_, i) => i + 1)];
+  while (cells.length % 7) cells.push(0);
+  const rows = cells.length / 7;
+  const cellH = Math.floor((height - PAD.top * 2 - 18 - 4 - 12 - 2) / rows);
+  const lines = Math.max(1, Math.floor((cellH - 15) / 13));      // 날짜 숫자 밑에 들어가는 줄 수
+  const today = Number(data.date.slice(8));
+  for (let r = 0; r < rows; r += 1) {
+    const line = row(w);
+    line.topAlignContent();
+    for (let i = 0; i < 7; i += 1) dayCell(line, cells[r * 7 + i], i, { m, today, w: cellW, h: cellH, lines });
+  }
+}
+
+// 크게 위젯의 크기와 작게 위젯 한 변 (포인트). 스크립트는 위젯 크기를 직접 알 수 없어서 화면 크기로 고른다.
+// 아주 크게(4×6 칸)의 높이 = 크게(4×4) + 작게 한 줄 + 칸 사이 간격 = 크게 높이 × 2 - 작게 한 변
+function largeSize() {
+  const { width: sw, height: sh } = Device.screenSize();
+  const short = Math.round(Math.min(sw, sh));
+  const known = {
+    320: [292, 311, 141], 375: [329, 345, 155], 390: [338, 354, 158], 393: [338, 354, 158], 402: [344, 361, 162],
+    414: [360, 379, 169], 428: [364, 382, 170], 430: [364, 382, 170], 440: [370, 388, 174],
+    466: [334, 354, 158], 669: [334, 354, 158],     // iPhone Duo 바깥 화면·펼친 화면
+  };
+  if (short === 375 && Math.max(sw, sh) < 700) return { width: 321, height: 324, small: 148 };   // SE
+  const [width, height, small] = known[short]
+    || (short > 440 ? [338, 354, 158] : [Math.round(short * 0.86), Math.round(short * 0.9), Math.round(short * 0.4)]);
+  return { width, height, small };
+}
+
+function dayCell(line, day, weekday, { m, today, w, h, lines }) {
   const c = line.addStack();
   c.size = new Size(w, h);
   c.layoutVertically();
-  c.centerAlignContent();
   if (!day) return;
+  const key = String(day);
+  const holiday = (m.holiday_names || {})[key];
+
   const top = row(c);
   top.addSpacer();
   const num = top.addStack();
-  num.size = new Size(20, 18);
-  num.cornerRadius = 9;
+  num.size = new Size(16, 14);
+  num.cornerRadius = 7;
   num.centerAlignContent();
-  const red = weekday === 0 || holidays.has(day);
   if (day === today) num.backgroundColor = accent;
-  const color = day === today ? Color.white() : red ? sun : weekday === 6 ? sat : ink;
-  const t = text(num, String(day), 11.5, { weight: day === today ? "bold" : "medium", color, scale: 0.6 });
-  t.centerAlignText();
+  const color = day === today ? Color.white() : weekday === 0 || holiday ? sun : weekday === 6 ? sat : ink;
+  text(num, key, 10, { weight: day === today ? "bold" : "medium", color, scale: 0.7 }).centerAlignText();
   top.addSpacer();
-  const colors = (dots || {})[String(day)] || [];
-  const d = row(c);
-  d.addSpacer();
-  if (!colors.length) { const empty = d.addStack(); empty.size = new Size(4, 4); }
-  colors.forEach((hex, i) => {
-    if (i) d.addSpacer(2);
-    const dotStack = d.addStack();
-    dotStack.size = new Size(4, 4);
-    dotStack.cornerRadius = 2;
-    dotStack.backgroundColor = new Color(hex);
-  });
-  d.addSpacer();
+  c.addSpacer(1);
+
+  const events = (m.events || {})[key] || [];
+  const rows = [];
+  if (holiday) rows.push({ holiday });
+  rows.push(...events);
+  const hidden = (m.more || {})[key] || 0;
+  const total = rows.length + hidden;
+  const shown = total > lines ? rows.slice(0, lines - 1) : rows;
+  for (const r of shown) {
+    const chip = c.addStack();
+    chip.size = new Size(w - 2, 12);
+    chip.setPadding(0, 2, 0, 1);
+    chip.centerAlignContent();
+    if (r.holiday) {
+      text(chip, r.holiday, 8, { weight: "medium", color: sun, scale: 1 });
+    } else {
+      chip.backgroundColor = new Color(r.color, 0.24);
+      chip.cornerRadius = 3;
+      text(chip, r.title, 8.5, { color: ink, scale: 1 });
+    }
+    chip.addSpacer();
+    c.addSpacer(1);
+  }
+  if (total > shown.length) text(c, ` +${total - shown.length}`, 8, { weight: "semibold", color: faint, scale: 1 });
 }
 
 // 오늘 일정 목록 (max개까지, 넘치면 '+n개 더'). 이어서 보기 일정은 '2/4일째'
@@ -294,6 +358,7 @@ if (!lockScreen) {
 if (data.gone) problem(w, "위젯 링크가 끊겼어요. 캘린더에서 새 위젯을 만들어 스크립트를 다시 붙여 넣어 주세요.");
 else if (data.error) problem(w, "캘린더에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.");
 else if (family === "small") small(w, data);
+else if (/portrait/i.test(family)) extraLarge(w, data);      // 아주 크게 (iOS 27의 extraLargePortrait)
 else if (family === "large" || family === "extraLarge") large(w, data);
 else if (family === "accessoryRectangular") rectangular(w, data);
 else if (family === "accessoryInline") inline(w, data);

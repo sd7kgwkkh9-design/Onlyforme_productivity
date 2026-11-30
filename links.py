@@ -474,24 +474,42 @@ def widget_item(o):
     return out
 
 
+MONTH_EVENTS_PER_DAY = 4
+
+
 def widget_month(db, opts, today):
-    """크게 위젯의 달력: 이번 달 날짜마다 일정 색(최대 3개), 공휴일. 첫 칸은 일요일."""
+    """
+    크게 위젯의 달력. 첫 칸은 일요일. 날짜(일) → 내용:
+      events : 그날 일정 제목과 카테고리 색 (위에서부터 MONTH_EVENTS_PER_DAY개, 하루 화면과 같은 순서)
+      more   : 거기 못 들어간 개수
+      holiday_names : 공휴일 이름
+      dots·holidays : 예전 위젯 스크립트가 읽는 것 (스크립트를 다시 붙여 넣기 전까지)
+    """
     first = today.replace(day=1)
     nxt = (first + timedelta(days=32)).replace(day=1)
-    dots = {}
+    events, more, dots = {}, {}, {}
     for o in visible_items(db, opts, first.isoformat(), nxt.isoformat()):
-        colors = dots.setdefault(str(int(o["date"][8:])), [])
-        if len(colors) < 3 and o["category"]["color"] not in colors:
-            colors.append(o["category"]["color"])
-    holidays = []
+        day = str(int(o["date"][8:]))
+        color = o["category"]["color"]
+        if len(events.setdefault(day, [])) < MONTH_EVENTS_PER_DAY:
+            events[day].append({"title": o["title"], "color": color})
+        else:
+            more[day] = more.get(day, 0) + 1
+        colors = dots.setdefault(day, [])
+        if len(colors) < 3 and color not in colors:
+            colors.append(color)
+    names = {}
     if holidays_lib is not None:
-        holidays = [int(d[8:]) for d in korean_holidays(first.year) if first.isoformat() <= d < nxt.isoformat()]
+        names = {str(int(d[8:])): n for d, n in korean_holidays(first.year).items() if first.isoformat() <= d < nxt.isoformat()}
     return {
         "year": first.year, "month": first.month,
         "first_weekday": (first.weekday() + 1) % 7,     # 0 = 일요일
         "days": (nxt - first).days,
+        "events": events,
+        "more": more,
+        "holiday_names": names,
         "dots": dots,
-        "holidays": holidays,
+        "holidays": [int(d) for d in names],
     }
 
 

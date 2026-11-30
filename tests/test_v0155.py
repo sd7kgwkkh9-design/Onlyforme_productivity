@@ -188,6 +188,8 @@ def test_widget_data_has_month_and_run_label(tmp_path):
     m = data["month"]
     assert m["year"] == day.year and m["month"] == day.month and 28 <= m["days"] <= 31 and 0 <= m["first_weekday"] <= 6
     assert m["dots"][str(day.day)]
+    assert {"title": "여행", "color": m["events"][str(day.day)][0]["color"]} in m["events"][str(day.day)]
+    assert "holiday_names" in m and "more" in m
     trip_today = next(o for o in data["today"] if o["title"] == "여행")
     assert trip_today["run"] == "2/3일째"
 
