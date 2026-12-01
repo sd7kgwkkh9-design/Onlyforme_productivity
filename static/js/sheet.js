@@ -22,12 +22,14 @@ import { makeSortable } from './reorder.js';
 import { timeSelect } from './timepicker.js';
 import { routineBar, routineLogView, routineManager, routineSection } from './routines.js';
 import {
-  addDays, ask, categoryChips, daysBetween, ddayLabel, dragToCalendar, el, formatLong, formatShort, icon, todayStr, toast,
+  addDays, ask, categoryChips, daysBetween, ddayLabel, dragToCalendar, el, formatLong, formatShort, icon, parseDateStr, todayStr,
+  toast,
 } from './utils.js';
 import { openDecor, setMarks } from './decor.js';
 import { diaryEditor, diarySection } from './diary.js';
-import { decorateTimed, weatherLine } from './weather.js';
+import { decorateTimed, weatherHours, weatherLine } from './weather.js';
 import { classSection, displayMode } from './timetable.js';
+import { holidayOn } from './holidays.js';
 
 // 카테고리 색 12가지. 색상환을 고르게 돌되 이웃한 색끼리는 밝기도 다르게 했다.
 // OKLab 거리로 가장 가까운 두 색도 0.108 이상 (tests/test_v0153.py가 0.1 넘는지 확인한다).
@@ -117,8 +119,12 @@ export class Sheet {
     else this.showDay(this.day); // 오른쪽 칸은 닫히지 않고 그 날짜 목록으로 돌아간다
   }
 
-  setHead(title, sub = '', { back = false } = {}) {
-    this.titleEl.textContent = title;
+  // day: 하루 화면이면 그 날짜 → 일요일·공휴일은 빨강, 토요일은 파랑, 공휴일 이름은 제목 옆에
+  setHead(title, sub = '', { back = false, day = null, holiday = '' } = {}) {
+    const dow = day ? parseDateStr(day).getDay() : -1;
+    this.titleEl.replaceChildren(title, ...(holiday ? [el('span', { class: 'sheet-holiday' }, holiday)] : []));
+    this.titleEl.classList.toggle('is-sun', dow === 0 || Boolean(holiday));
+    this.titleEl.classList.toggle('is-sat', dow === 6 && !holiday);
     this.subEl.textContent = sub;
     this.subEl.hidden = !sub;
     this.backBtn.hidden = !back;
@@ -131,12 +137,15 @@ export class Sheet {
     const top = this.view === 'day' ? this.bodyEl.querySelector(':scope > .day-top') : null;
     if (!top) return;
     top.querySelector('.wx-line')?.remove();
+    top.querySelector('.wx-hours')?.remove();
     const line = weatherLine(this.day);
     if (line) top.prepend(line);
+    const hours = weatherHours(this.day);
+    if (hours) top.append(hours);
     decorateTimed(this.bodyEl);
   }
 
-  // 하루 화면 맨 위 한 줄: [그날 서울 날씨 ……… ⭐ 스티커]
+  // 하루 화면 맨 위: [그날 서울 날씨 ……… ⭐ 스티커] + 아래 줄에 주요 시간대별 날씨
   dayTop(date, mark) {
     const label = mark?.sticker ? `이 날 스티커 (지금: ${mark.sticker})` : '이 날 스티커 붙이기';
     return el('div', { class: 'day-top' },
@@ -145,6 +154,7 @@ export class Sheet {
         type: 'button', class: 'decor-btn', 'aria-label': label, title: label,
         onclick: () => openDecor(date, () => shared.onDataChanged()),
       }, mark?.sticker ? el('span', { class: 'decor-btn-sticker', 'aria-hidden': 'true' }, mark.sticker) : null, '스티커'),
+      weatherHours(date),
     );
   }
 
@@ -198,7 +208,12 @@ export class Sheet {
 
   async renderDay({ keepContent = true } = {}) {
     const date = this.day;
-    this.setHead(formatLong(date), date === todayStr() ? '오늘' : '');
+    const sub = date === todayStr() ? '오늘' : '';
+    this.setHead(formatLong(date), sub, { day: date });
+    // 공휴일은 달력이 이미 받아 둔 것을 쓴다 (처음 보는 해만 서버에 한 번 묻는다)
+    holidayOn(date).then((holiday) => {
+      if (holiday && this.view === 'day' && this.day === date) this.setHead(formatLong(date), sub, { day: date, holiday });
+    });
     // 다른 날짜로 바꿀 때도 '불러오는 중'으로 비우지 않고, 보던 목록을 흐리게 둔 채 새 내용으로 바꾼다
     // (미리 받아 둔 날짜는 바로 바뀌어서 흐려지는 것도 보이지 않는다 — api.js의 기억해 두기, main.js의 미리 받기)
     const hasList = this.bodyEl.querySelector('.item-list, .empty, .routine-day, .tt-day');

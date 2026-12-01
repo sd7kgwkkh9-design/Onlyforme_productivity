@@ -18,6 +18,7 @@ import { api } from './api.js';
 import { openMenu } from './ctxmenu.js';
 import { ddayLabel, el, formatShort, toast, todayStr } from './utils.js';
 import { rainAlert } from './weather.js';
+import { periodText } from './projects.js';
 
 const EVENING_HOUR = 18;           // 이 시각이 지나도 못 채운 습관은 강조
 const publicPc = () => {           // 공용 PC 모드: 이 기기에 띠 내용을 남기지 않는다
@@ -227,7 +228,7 @@ export class TopStrip {
     },
       el('span', { class: 'pj-dot', 'aria-hidden': 'true' }),
       el('span', { class: 'today-title' }, p.title),
-      p.days_left != null ? el('span', { class: 'today-sub' }, p.days_left < 0 ? '기간 지남' : ddayLabel(p.days_left)) : p.period ? el('span', { class: 'today-sub' }, p.period) : null,
+      p.start_date || p.end_date || p.period ? el('span', { class: 'today-sub' }, periodText(p)) : null,
       p.progress != null ? el('span', { class: 'today-pct' }, `${p.progress}%`) : null));
 
     const group = (label, nodes) => (nodes.length ? [el('span', { class: 'today-label', 'aria-hidden': 'true' }, label), ...nodes] : []);

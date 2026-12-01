@@ -32,3 +32,9 @@ export async function holidaysBetween(start, end) {
     .filter(([date]) => date >= start && date < end)
     .map(([date, name]) => ({ date, name }));
 }
+
+// 그날이 공휴일이면 이름, 아니면 '' (하루 화면 제목 옆에 쓴다)
+export async function holidayOn(date) {
+  const map = await loadYear(Number(date.slice(0, 4)));
+  return map.get(date) || '';
+}

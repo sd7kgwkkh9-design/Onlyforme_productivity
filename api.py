@@ -826,8 +826,24 @@ def get_version():
 @lru_cache(maxsize=16)
 def korean_holidays(year):
     """한 해의 공휴일 {'YYYY-MM-DD': '이름'}. 설날·추석(음력)과 대체 공휴일 포함."""
-    kr = holidays_lib.country_holidays("KR", years=year)
-    return {d.isoformat(): name for d, name in sorted(kr.items())}
+    # 언어를 정해 주지 않으면 서버의 언어 설정을 따라가서, 영어 서버에서는 'Christmas Day'처럼 나온다
+    kr = holidays_lib.country_holidays("KR", years=year, language="ko")
+    return {d.isoformat(): friendly_holiday_name(name) for d, name in sorted(kr.items())}
+
+
+# 법에 적힌 이름 → 평소에 부르는 이름
+HOLIDAY_NAMES = {"기독탄신일": "크리스마스", "신정연휴": "신정"}
+
+
+def friendly_holiday_name(name):
+    """'기독탄신일 대체 휴일' → '크리스마스 대체 휴일', 겹친 날 '개천절; 추석' → '개천절 · 추석'"""
+    parts = []
+    for part in name.split(";"):
+        part = part.strip()
+        for old, new in HOLIDAY_NAMES.items():
+            part = part.replace(old, new)
+        parts.append(part)
+    return " · ".join(parts)
 
 
 def holiday_list(start, end):

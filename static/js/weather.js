@@ -4,7 +4,7 @@
 // - 위치는 서울로 고정 (위치 권한을 묻지 않는다). 바꾸려면 아래 PLACE만 고치면 된다.
 // - 브라우저가 Open-Meteo에 직접 물어본다 → 우리 서버는 하는 일이 없다. API 키도 필요 없다(비상업 무료).
 // - 받은 결과는 이 기기에 3시간 동안 기억해 두고 다시 묻지 않는다.
-// - 시간별 예보도 함께 받는다 → 일정 시간의 날씨(하루 화면의 일정 옆, 비 올 확률이 높은 일정의 ☂),
+// - 시간별 예보도 함께 받는다 → 일정 시간의 날씨(하루 화면의 일정 옆, 비 올 확률이 높은 일정의 ☂), 하루 화면의 주요 시간대별 날씨,
 //   오늘 비 소식(달력 위 띠), 월간 칸의 강수확률.
 // - 인터넷이 안 되거나 못 받아 오면 아무것도 표시하지 않는다 (날씨는 '있으면 좋은' 정보라서).
 // - 날씨 데이터 라이선스: CC BY 4.0 — 출처(Open-Meteo.com)를 화면과 README에 표시한다.
@@ -189,6 +189,29 @@ export function weatherLine(date) {
     el('span', {}, `${PLACE.name} ${text} · ${w.max}° / ${w.min}°${rain ? ` · ${rain}` : ''}`),
     el('a', { class: 'wx-source', href: SOURCE_URL, target: '_blank', rel: 'noopener' }, 'Open-Meteo'),
   );
+}
+
+// 하루 화면에 보여 주는 주요 시간대
+const KEY_HOURS = [[9, '오전 9시'], [12, '낮 12시'], [15, '오후 3시'], [18, '저녁 6시'], [21, '밤 9시']];
+
+/** 하루 화면 날씨 줄 아래: 주요 시간대별 날씨 (아이콘 · 기온 · 비 올 확률). 오늘 지난 시간은 흐리게 */
+export function weatherHours(date, now = new Date()) {
+  const w = weatherOf(date);
+  if (!w?.hours?.length) return null;
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const cells = KEY_HOURS.filter(([h]) => w.hours[h]).map(([h, label]) => {
+    const [code, temp, rain] = w.hours[h];
+    const { icon, text } = describe(code);
+    const rainy = rain != null && rain >= RAINY;
+    const past = date === today && h < now.getHours();
+    return el('li', { class: ['wx-hour', rainy ? 'is-rainy' : '', past ? 'is-past' : ''].filter(Boolean).join(' '),
+      'aria-label': `${label} ${text} ${temp}도${rain != null ? ` 비 ${rain}%` : ''}` },
+    el('span', { class: 'wx-hour-time', 'aria-hidden': 'true' }, label),
+    el('span', { class: 'wx-hour-icon', 'aria-hidden': 'true' }, icon),
+    el('span', { class: 'wx-hour-temp', 'aria-hidden': 'true' }, `${temp}°`),
+    el('span', { class: 'wx-hour-rain', 'aria-hidden': 'true' }, rain != null ? `${rain}%` : ''));
+  });
+  return cells.length ? el('ul', { class: 'wx-hours', 'aria-label': '시간대별 날씨' }, cells) : null;
 }
 
 /** 월간 화면: 날짜 칸 위쪽(날짜 숫자 옆)에 날씨를 넣는다. 이미 있으면 바꾼다. */

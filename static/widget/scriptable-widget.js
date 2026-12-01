@@ -286,6 +286,7 @@ function dayCell(line, day, weekday, { m, today, w, h, lines }) {
     c.addSpacer(1);
   }
   if (total > shown.length) text(c, ` +${total - shown.length}`, 8, { weight: "semibold", color: faint, scale: 1 });
+  c.addSpacer();      // 칸 안의 내용을 위로 붙인다 (없으면 가운데로 가서 일정 수에 따라 날짜 높이가 달라진다)
 }
 
 // 오늘 일정 목록 (max개까지, 넘치면 '+n개 더'). 이어서 보기 일정은 '2/4일째'
