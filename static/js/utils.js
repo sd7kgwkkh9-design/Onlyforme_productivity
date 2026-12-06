@@ -5,7 +5,18 @@
 // (JS Date를 그대로 쓰면 시간대 때문에 하루가 밀리는 버그가 생기기 쉽다.)
 
 export const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-const pad = (n) => String(n).padStart(2, '0');
+/** 두 자리 숫자 (3 → '03') */
+export const pad = (n) => String(n).padStart(2, '0');
+
+/** 브라우저가 한가할 때 실행 (안 되는 브라우저는 잠시 뒤에) */
+export const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 300));
+
+/** 입력 창 아래 오류 글자 보여 주고 그 칸으로 */
+export function showError(errorEl, message, focusEl) {
+  errorEl.textContent = message;
+  errorEl.hidden = false;
+  focusEl?.focus();
+}
 
 export function toDateStr(d) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

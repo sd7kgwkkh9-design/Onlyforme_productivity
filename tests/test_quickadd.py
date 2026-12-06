@@ -1,6 +1,7 @@
 """빠른 입력 해석 테스트 (quickadd.py) — 기준 날짜: 2026-11-04 수요일"""
 
 from datetime import date
+from itertools import pairwise
 
 import pytest
 
@@ -126,7 +127,7 @@ def test_spans_never_overlap():
     """화면에 '어디를 무엇으로 읽었는지' 표시할 때 같은 글자가 두 번 나오지 않게"""
     for text in ["운동 7시~8시 #과제 !", "3시 회의 #과제", "내일 6시까지 레포트 ! #과제", "11/20~22 MT #개인 !"]:
         spans = sorted(p(text)["spans"], key=lambda s: s["start"])
-        for a, b in zip(spans, spans[1:]):
+        for a, b in pairwise(spans):
             assert a["end"] <= b["start"], (text, spans)
         assert all(text[s["start"]:s["end"]].strip() == text[s["start"]:s["end"]] for s in spans), text
 

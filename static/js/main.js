@@ -1,4 +1,5 @@
 // 앱 시작점: 화면 요소들을 만들고 서로 연결한다.
+/* global FullCalendar */  // static/vendor/fullcalendar (index.html에서 먼저 불러온다)
 //
 //   상단 바      ─ 메모장, 챙기기, 이전/다음, 제목(눌러서 이동), 오늘, 일기, 주간 배치, 🔍 검색, 빠른 입력, [월간 | 이번 주 | 시간표], 카테고리, 🔒, ⚙ 설정
 //   월간 화면    ─ FullCalendar (오픈소스)
@@ -24,7 +25,7 @@ import { chooseAt, openMenu } from './ctxmenu.js';
 import { pickDate } from './datepop.js';
 import { applyMark, decorateMarks, openDecor, setMarks } from './decor.js';
 import { diaryEditor, diaryList } from './diary.js';
-import { initShare } from './share.js';
+import { shareItems } from './share.js';
 import { decorateMonth, decorateMonthCell, decorateOne, decorateTimed, decorateWeek, loadWeather, onWeather } from './weather.js';
 import { attachEdgePager } from './edgepager.js';
 import { onSwipe, slideIn } from './gestures.js';
@@ -37,7 +38,7 @@ import { initSettings } from './settings.js';
 import { Sheet, configureSheets } from './sheet.js';
 import { STRIP_KEY, TopStrip } from './strip.js';
 import { startSync } from './sync.js';
-import { addDays, ask, daysBetween, el, formatShort, formatTimeRange, icon, paneDrag, toDateStr, toast, todayStr } from './utils.js';
+import { addDays, ask, daysBetween, el, formatShort, formatTimeRange, icon, idle, paneDrag, toast, toDateStr, todayStr } from './utils.js';
 import { TimetableView, displayMode } from './timetable.js';
 import { WeekView, startOfWeek, weekTitle } from './week.js';
 
@@ -63,7 +64,6 @@ function loadFailed(e) {
 }
 
 // 브라우저가 한가할 때 하기 (사파리처럼 requestIdleCallback이 없으면 잠깐 뒤에)
-const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 300));
 
 // ============================================================ 안전 장치
 
@@ -623,13 +623,13 @@ const viewSwitch = document.querySelector('.view-switch');
 const viewThumb = viewSwitch && el('span', { class: 'seg-thumb', 'aria-hidden': 'true' });
 let thumbPlaced = false;
 function moveViewThumb() {
-  const on = viewSwitch?.querySelector('.seg-btn[aria-pressed="true"]');
-  if (!on || !on.offsetWidth) return;
+  const pressed = viewSwitch?.querySelector('.seg-btn[aria-pressed="true"]');
+  if (!pressed || !pressed.offsetWidth) return;
   viewThumb.classList.toggle('is-still', !thumbPlaced);
-  viewThumb.style.setProperty('--x', `${on.offsetLeft}px`);
-  viewThumb.style.setProperty('--y', `${on.offsetTop}px`);
-  viewThumb.style.setProperty('--w', `${on.offsetWidth}px`);
-  viewThumb.style.setProperty('--h', `${on.offsetHeight}px`);
+  viewThumb.style.setProperty('--x', `${pressed.offsetLeft}px`);
+  viewThumb.style.setProperty('--y', `${pressed.offsetTop}px`);
+  viewThumb.style.setProperty('--w', `${pressed.offsetWidth}px`);
+  viewThumb.style.setProperty('--h', `${pressed.offsetHeight}px`);
   thumbPlaced = true;
 }
 if (viewSwitch) {
@@ -672,13 +672,12 @@ function applyView(view) {
     calendarEl.hidden = true;
     weekEl.hidden = false;
     return showWeek(startOfWeek(todayStr()));
-  } else {
-    if (state.view === 'week') calendar.gotoDate(addDays(state.weekStart, 3)); // 보던 주가 속한 달로
-    state.view = 'month';
-    weekEl.hidden = true;
-    calendarEl.hidden = false;
-    calendar.updateSize(); // 숨겨져 있던 동안의 크기 변화를 반영
   }
+  if (state.view === 'week') calendar.gotoDate(addDays(state.weekStart, 3)); // 보던 주가 속한 달로
+  state.view = 'month';
+  weekEl.hidden = true;
+  calendarEl.hidden = false;
+  calendar.updateSize(); // 숨겨져 있던 동안의 크기 변화를 반영
   safely('상단 제목', updateHeader);
 }
 
@@ -922,8 +921,8 @@ function flashDate(date) {
     if (!cell?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     // 클래스를 뗐다 붙이는 대신 Web Animations API: 연달아 반짝여도 처음부터 다시, 강제 레이아웃 없음
     const accent = getComputedStyle(cell).getPropertyValue('--accent').trim() || '#2347C8';
-    const on = { background: `color-mix(in srgb, ${accent} 22%, transparent)`, boxShadow: `inset 0 0 0 2px ${accent}` };
-    cell.animate([on, { ...on, offset: 0.35 }, { background: 'transparent', boxShadow: 'inset 0 0 0 2px transparent' }],
+    const lit = { background: `color-mix(in srgb, ${accent} 22%, transparent)`, boxShadow: `inset 0 0 0 2px ${accent}` };
+    cell.animate([lit, { ...lit, offset: 0.35 }, { background: 'transparent', boxShadow: 'inset 0 0 0 2px transparent' }],
       { duration: 1100, easing: 'ease-out' });
   });
 }
@@ -946,9 +945,9 @@ const copyDrag = {
   placeholders: [],
 
   isKey(e) { return Boolean(e?.altKey || (!isMac && e?.ctrlKey)); },
-  set(on) {
-    this.on = on;
-    document.body.classList.toggle('is-copy-drag', on);
+  set(copying) {
+    this.on = copying;
+    document.body.classList.toggle('is-copy-drag', copying);
   },
   start(info) {
     this.active = true;
@@ -1003,9 +1002,9 @@ const copyDrag = {
 };
 // 키 상태는 끄는 동안에만 지켜본다 (평소 마우스를 움직일 때마다 함수가 불리지 않게)
 const COPY_KEYS_EVENTS = ['keydown', 'keyup', 'pointermove', 'mousemove'];
-copyDrag.listen = (on) => {
+copyDrag.listen = (watching) => {
   for (const type of COPY_KEYS_EVENTS) {
-    if (on) document.addEventListener(type, copyDrag.track, true);
+    if (watching) document.addEventListener(type, copyDrag.track, true);
     else document.removeEventListener(type, copyDrag.track, true);
   }
 };
@@ -1242,11 +1241,11 @@ function itemMenu(e, occ, sheet = null) {
 }
 
 async function toggleSpan(occ) {
-  const on = !occ.span;
+  const joined = !occ.span;
   try {
-    await api.setSpan(occ.id, on);
-    toast(on ? `'${occ.title}'을(를) 막대로 이어 보여 줘요` : '날짜마다 따로 보여 줘요', 'info', {
-      action: { label: '되돌리기', run: () => undo(() => api.setSpan(occ.id, !on)) },
+    await api.setSpan(occ.id, joined);
+    toast(joined ? `'${occ.title}'을(를) 막대로 이어 보여 줘요` : '날짜마다 따로 보여 줘요', 'info', {
+      action: { label: '되돌리기', run: () => undo(() => api.setSpan(occ.id, !joined)) },
     });
     await refreshAll();
   } catch (err) { toast(err.message, 'error'); }
@@ -1407,19 +1406,6 @@ window.addEventListener('tt-display-change', () => { reloadViews(); modalSheet?.
 
 // ============================================================ 7. 나머지 시작
 
-// 공유·인쇄: 고른 날짜와 그 날짜가 든 주 (주간 화면이면 보고 있는 주)
-safely('공유', () => initShare({
-  button: $('btn-share'),
-  menu: $('share-menu'),
-  appName: APP_NAME,
-  onOpenLinks: (tab) => openLinks(tab),
-  current: () => {
-    const date = state.selected;
-    const inWeek = state.view === 'week' && date >= state.weekStart && date < addDays(state.weekStart, 7);
-    return { date, weekStart: state.view === 'week' && !inWeek ? state.weekStart : startOfWeek(date) };
-  },
-  beforePrint: () => calendar.updateSize(),
-}));
 // 인쇄할 때는 칸이 넘쳐도 '+n'으로 접지 않고 다 보여 준다 (브라우저 메뉴의 '프린트'로 해도 같다).
 // 높이도 '화면에 꽉 차게'가 아니라 '내용만큼'으로 → 종이 크기·여백이 달라도 빈 장이 생기지 않는다.
 window.addEventListener('beforeprint', () => {
@@ -1437,7 +1423,18 @@ safely('설정', () => initSettings({
   loginEnabled: document.body.dataset.login === '1',
   appName: APP_NAME,
   version: document.body.dataset.version,
-  onOpenLinks: (tab) => openLinks(tab),          // 공유 링크·캘린더 구독·위젯
+  // 보내기·인쇄, 링크·위젯: 고른 날짜와 그 날짜가 든 주 (주간 화면이면 보고 있는 주)
+  shareItems: ({ close }) => shareItems({
+    appName: APP_NAME,
+    onOpenLinks: (tab) => openLinks(tab),
+    current: () => {
+      const date = state.selected;
+      const inWeek = state.view === 'week' && date >= state.weekStart && date < addDays(state.weekStart, 7);
+      return { date, weekStart: state.view === 'week' && !inWeek ? state.weekStart : startOfWeek(date) };
+    },
+    beforePrint: () => calendar.updateSize(),
+    close,
+  }),
   onOpenSecurity: () => openSecurity(),          // 잠금 · 패스키
   bioLock: document.body.dataset.bioLock === '1' || lockConfig.auto,
   onLockNow: lockConfig.login ? () => lockNow() : null,

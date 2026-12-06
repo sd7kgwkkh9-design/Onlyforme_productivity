@@ -12,7 +12,9 @@
 
 import os
 import shutil
-from datetime import date, timedelta
+from datetime import timedelta
+
+from db import today_kst
 
 CATEGORIES = [("수업", "#3D6FD9"), ("과제", "#E5534B"), ("알바", "#3FA66B"), ("개인", "#7C5CD6")]
 
@@ -29,7 +31,7 @@ def reset_demo_folder(base_dir):
 
 def seed_demo(app, today=None):
     """app(빈 DB)에 예시 일정을 채운다."""
-    today = today or date.today()
+    today = today or today_kst()
     client = app.test_client()
 
     def post(path, body):

@@ -1,4 +1,5 @@
 // 보기 전용 공유 화면 — /v/<토큰>
+/* global FullCalendar */  // static/vendor/fullcalendar (shared.html에서 먼저 불러온다)
 //
 // 내 캘린더의 일정을 '보기만' 하는 달력. 고치기·끌기·오른쪽 클릭 메뉴는 없다.
 // 서버는 링크에서 고른 카테고리의 일정만 주고, 메모는 '메모도 보여 주기'를 켠 링크에서만 준다 (links.py).

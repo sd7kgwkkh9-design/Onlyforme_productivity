@@ -172,7 +172,7 @@ def test_app_name_version_and_settings_menu(tmp_path):
     manifest = c.get("/static/manifest.webmanifest").get_json()
     assert manifest["short_name"] == "Onlyforme"
     assert manifest["name"] == "나를 위한 캘린더"
-    major, minor, patch = (int(x) for x in APP_VERSION.split("."))  # 유의적 버전 MAJOR.MINOR.PATCH
+    assert len([int(x) for x in APP_VERSION.split(".")]) == 3  # 유의적 버전 MAJOR.MINOR.PATCH
 
 
 def test_login_page_shows_app_name(tmp_path):

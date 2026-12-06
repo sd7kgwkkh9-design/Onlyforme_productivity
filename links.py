@@ -28,7 +28,6 @@ import secrets
 from datetime import date as Date
 from datetime import datetime, timedelta, timezone
 from datetime import time as Time
-from zoneinfo import ZoneInfo
 
 from flask import (
     Blueprint,
@@ -51,12 +50,11 @@ from api import (
 from api import bp as api_bp
 from api_plans import anniv_occurrences
 from api_tools import overview_data
-from db import get_db
+from db import KST, get_db, now_kst, today_kst
 from timetable import blocks_by_timetable, next_class, timetable_rows, weekday_of
 
 public = Blueprint("public", __name__)
 
-KST = ZoneInfo("Asia/Seoul")
 KINDS = ("share", "ics", "widget")
 KIND_NAME = {"share": "공유 링크", "ics": "캘린더 구독", "widget": "홈 화면 위젯"}
 MAX_LINKS = 30
@@ -68,14 +66,6 @@ TOUCH_EVERY = timedelta(minutes=10)         # '마지막으로 열린 때'는 10
 
 
 # ======================================================================== 공통
-def now_kst():
-    return datetime.now(KST)
-
-
-def today_kst():
-    return now_kst().date()
-
-
 def link_options(kind, data, db, old=None):
     """옵션 검사. 보낸 것만 바꾸고 나머지는 old 그대로."""
     opts = dict(old or {})

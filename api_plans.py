@@ -32,29 +32,20 @@
 import re
 import unicodedata
 from datetime import date as Date
-from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
+from datetime import timedelta
 
 from flask import jsonify, request
 
 import periods
 from api import COLOR_RE, ApiError, bp, item_dict, json_body, parse_date
 from api_tools import MAX_EMOJI_LEN, id_list, today_arg
-from db import get_db
+from db import get_db, today_kst
 
 # 음력 ↔ 양력 (오픈소스 korean_lunar_calendar, MIT). 없어도 나머지는 돈다 (음력 기념일만 안 보임).
 try:
     from korean_lunar_calendar import KoreanLunarCalendar
 except ImportError:  # pip install -r requirements.txt
     KoreanLunarCalendar = None
-
-KST = ZoneInfo("Asia/Seoul")
-
-
-def kst_today():
-    """요청에 '오늘'이 없을 때 쓰는 한국 날짜 (인터넷 서버의 시계는 한국이 아닐 수 있다)"""
-    return datetime.now(KST).date()
-
 
 def check_emoji(value, label, default=None):
     emoji = str(value or "").strip() or default
@@ -199,7 +190,7 @@ def step_habit(habit_id):
     """그날 횟수 +1 / −1. 0보다 작아지지 않고, 목표의 두 배(최대 99)를 넘지 않는다."""
     db = get_db()
     data = json_body()
-    day = parse_date(data.get("date") or kst_today().isoformat())
+    day = parse_date(data.get("date") or today_kst().isoformat())
     delta = data.get("delta", 1)
     if delta not in (1, -1):
         raise ApiError("delta는 1 또는 -1이어야 해요.")

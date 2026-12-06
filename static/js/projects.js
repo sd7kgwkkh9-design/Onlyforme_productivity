@@ -11,7 +11,7 @@
 import { api } from './api.js';
 import { openMenu } from './ctxmenu.js';
 import { makeSortable } from './reorder.js';
-import { addDays, ask, daysBetween, ddayLabel, el, formatShort, formatTimeRange, icon, parseDateStr, toast, todayStr } from './utils.js';
+import { addDays, ask, daysBetween, ddayLabel, el, formatShort, formatTimeRange, icon, parseDateStr, toast, toDateStr, todayStr } from './utils.js';
 
 const STATUS = [['active', '진행 중'], ['paused', '잠시 멈춤'], ['done', '끝남']];
 const STATUS_NAME = Object.fromEntries(STATUS);
@@ -162,11 +162,11 @@ function timeline(panel, projects) {
   const lastEnd = dated.reduce((m, p) => ((p.end_date || p.start_date) > m ? (p.end_date || p.start_date) : m), addDays(first, 95));
   const months = [];
   let cur = parseDateStr(first);
-  while (months.length < 8 && toIso(cur) <= lastEnd) {   // 좁은 칸이라 8달까지
-    months.push(toIso(cur));
+  while (months.length < 8 && toDateStr(cur) <= lastEnd) {   // 좁은 칸이라 8달까지
+    months.push(toDateStr(cur));
     cur = new Date(cur.getFullYear(), cur.getMonth() + 1, 1);
   }
-  const end = toIso(cur);
+  const end = toDateStr(cur);
   const span = daysBetween(first, end);
   const pos = (d) => Math.max(0, Math.min(100, (daysBetween(first, d) / span) * 100));
 
@@ -203,13 +203,9 @@ function timeline(panel, projects) {
     el('p', { class: 'list-hint' }, '점선 막대는 대략 정한 기간이에요. 안쪽의 진한 부분이 진행률이에요.'));
 }
 
-function toIso(d) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 function nextMonth(iso) {
   const d = parseDateStr(iso);
-  return toIso(new Date(d.getFullYear(), d.getMonth() + 1, 1));
+  return toDateStr(new Date(d.getFullYear(), d.getMonth() + 1, 1));
 }
 
 // ---------------------------------------------------------------- 하나 보기 (세부 할 일·일정·메모)

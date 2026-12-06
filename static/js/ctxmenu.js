@@ -82,7 +82,7 @@ export function openMenu(event, items, { title = '' } = {}) {
   returnFocus = event.currentTarget instanceof HTMLElement ? event.currentTarget : document.activeElement;
 
   menu.replaceChildren(
-    title ? el('p', { class: 'ctx-title' }, title) : null,
+    ...(title ? [el('p', { class: 'ctx-title' }, title)] : []),
     ...items.filter(Boolean).map((item) =>
       el('button', {
         type: 'button',
@@ -128,7 +128,7 @@ export function chooseAt(x, y, { title = '', choices }) {
   return new Promise((resolve) => {
     pendingChoice = resolve;
     menu.replaceChildren(
-      title ? el('p', { class: 'ctx-title' }, title) : null,
+      ...(title ? [el('p', { class: 'ctx-title' }, title)] : []),
       ...choices.map((c) => el('button', {
         type: 'button', role: 'menuitem', class: c.danger ? 'ctx-item danger' : 'ctx-item', dataset: c.key ? { key: c.key } : {},
         onclick: () => {

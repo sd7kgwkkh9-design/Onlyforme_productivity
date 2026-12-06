@@ -28,7 +28,7 @@ const KINDS = [
 const WD = '월화수목금토일'; // 서버(파이썬)의 요일 번호: 월=0 … 일=6
 
 // '매주 월·수', '격주 화', '매일', '매주 평일'
-export function repeatLabel(rep) {
+function repeatLabel(rep) {
   if (rep.daily) return '매일';
   const days = rep.weekdays.map((i) => WD[i]).join('·');
   const name = days === '월·화·수·목·금' ? '평일' : days === '토·일' ? '주말' : days;
@@ -229,14 +229,10 @@ export class QuickAdd {
   }
 
   // 루틴 기록으로 저장 (날짜마다 기록 하나)
-  async saveRoutine(r) {
-    const logs = [];
-    for (const date of r.dates) {
-      logs.push(await api.createRoutineLog({
-        routine_id: r.routine.id, date, start_time: r.start_time, end_time: r.end_time, memo: '',
-      }));
-    }
-    return logs;
+  saveRoutine(r) {
+    return Promise.all(r.dates.map((date) => api.createRoutineLog({
+      routine_id: r.routine.id, date, start_time: r.start_time, end_time: r.end_time, memo: '',
+    })));
   }
 
   async save() {

@@ -11,7 +11,7 @@
 import { api, prefetch } from './api.js';
 import { slideIn } from './gestures.js';
 import { holidaysBetween } from './holidays.js';
-import { WEEKDAYS, addDays, daysBetween, el, formatLong, formatTimeRange, parseDateStr, toDateStr, todayStr } from './utils.js';
+import { WEEKDAYS, addDays, daysBetween, el, formatLong, formatTimeRange, idle, parseDateStr, toDateStr, todayStr } from './utils.js';
 import { applyMark, setMarks } from './decor.js';
 import { decorateTimed, weatherBadge } from './weather.js';
 import { displayMode } from './timetable.js';
@@ -257,7 +257,6 @@ export class WeekView {
 }
 
 // 브라우저가 한가할 때 하기 (사파리처럼 requestIdleCallback이 없으면 잠깐 뒤에)
-const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 300));
 
 // 시작 시간이 있는 일정에 '그 시간의 날씨'를 붙일 수 있게 표시해 둔다 (weather.js의 decorateTimed)
 function wxData(o, compact) {

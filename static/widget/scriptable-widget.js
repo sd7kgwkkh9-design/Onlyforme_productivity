@@ -44,7 +44,7 @@ async function loadData() {
     if (!data || data.error) throw new Error(data && data.error);
     fm.writeString(path, JSON.stringify(data));
     return data;
-  } catch (e) {
+  } catch {
     if (fm.fileExists(path)) {
       const data = JSON.parse(fm.readString(path));
       data.offline = true;

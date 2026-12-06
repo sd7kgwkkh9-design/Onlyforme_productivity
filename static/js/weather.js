@@ -9,14 +9,14 @@
 // - 인터넷이 안 되거나 못 받아 오면 아무것도 표시하지 않는다 (날씨는 '있으면 좋은' 정보라서).
 // - 날씨 데이터 라이선스: CC BY 4.0 — 출처(Open-Meteo.com)를 화면과 README에 표시한다.
 
-import { el } from './utils.js';
+import { el, toDateStr } from './utils.js';
 
-export const PLACE = { name: '서울', latitude: 37.5665, longitude: 126.978 };
+const PLACE = { name: '서울', latitude: 37.5665, longitude: 126.978 };
 const CACHE_KEY = 'my-calendar:weather-v2'; // v2: 시간별 예보 포함
 const RAINY = 50;   // 이 확률(%) 이상이면 '비 소식'으로 본다
 const MAX_AGE_MS = 3 * 60 * 60 * 1000;
 const DAYS = 7;
-export const SOURCE_URL = 'https://open-meteo.com/';
+const SOURCE_URL = 'https://open-meteo.com/';
 
 // WMO 날씨 코드 → [아이콘, 설명]
 const CODES = [
@@ -31,7 +31,7 @@ const CODES = [
   [[95, 96, 99], '⛈️', '뇌우'],
 ];
 
-export function describe(code) {
+function describe(code) {
   const hit = CODES.find(([codes]) => codes.includes(code));
   return hit ? { icon: hit[1], text: hit[2] } : { icon: '🌡️', text: '날씨' };
 }
@@ -44,7 +44,7 @@ const listeners = new Set();
 export function onWeather(fn) { listeners.add(fn); }
 
 /** 그 날짜의 날씨 (없으면 null) */
-export function weatherOf(date) { return days[date] || null; }
+function weatherOf(date) { return days[date] || null; }
 
 function readCache() {
   try {
@@ -162,8 +162,7 @@ export function decorateOne(node) {
 
 /** 오늘 남은 시간 중 처음으로 비 올 확률이 높은 때 { hour, prob, now } (없으면 null) — 달력 위 띠의 ☂ 칩 */
 export function rainAlert(now = new Date()) {
-  const pad = (n) => String(n).padStart(2, '0');
-  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const today = toDateStr(now);
   const hours = weatherOf(today)?.hours;
   if (!hours) return null;
   for (let h = now.getHours(); h < 24; h++) {
@@ -198,7 +197,7 @@ const KEY_HOURS = [[9, '오전 9시'], [12, '낮 12시'], [15, '오후 3시'], [
 export function weatherHours(date, now = new Date()) {
   const w = weatherOf(date);
   if (!w?.hours?.length) return null;
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const today = toDateStr(now);
   const cells = KEY_HOURS.filter(([h]) => w.hours[h]).map(([h, label]) => {
     const [code, temp, rain] = w.hours[h];
     const { icon, text } = describe(code);

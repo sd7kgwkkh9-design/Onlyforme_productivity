@@ -45,7 +45,7 @@ def setup_calendar(c):
 def test_share_link_shows_only_chosen_categories_without_memo(tmp_path):
     c = make_client(tmp_path, password="secret1")
     c.post("/login", data={"password": "secret1"})
-    school, secret = setup_calendar(c)
+    school, _secret = setup_calendar(c)
     link = post(c, "/api/links", {"kind": "share", "label": "가족용", "options": {"categories": [school]}})
     assert link["url"].startswith("http://localhost/v/") and len(link["url"].rsplit("/", 1)[1]) == 32
     assert link["options"] == {"categories": [school], "memo": False}

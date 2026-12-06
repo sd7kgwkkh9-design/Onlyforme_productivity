@@ -30,14 +30,15 @@ from datetime import date, datetime
 from flask import Response, current_app, jsonify, request, send_file
 
 from api import ApiError, bp
-from api_plans import KST
 from db import (
     DEFAULT_CATEGORY_COLOR,
     DEFAULT_CATEGORY_NAME,
+    KST,
     column_names,
     get_db,
     kst_shift,
     migrate,
+    now_kst,
     shift_times,
 )
 
@@ -66,7 +67,7 @@ def export_data(db):
         "app": APP_ID,
         "format": FORMAT,
         "version": APP_VERSION,
-        "exported_at": datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S"),
+        "exported_at": now_kst().strftime("%Y-%m-%d %H:%M:%S"),
         "times": "kst",   # 안의 시각이 모두 한국 시간이라는 표시
         "tables": {t: [dict(r) for r in db.execute(f"SELECT * FROM {t}")] for t in TABLES},
     }
@@ -127,7 +128,7 @@ def daily_backup(response):
     if response.status_code >= 400 or not current_app.config.get("AUTO_BACKUP", True):
         return response
     key = current_app.config["DATABASE"]
-    today = datetime.now(KST).date()
+    today = now_kst().date()
     if _checked.get(key) != today:
         _checked[key] = today
         try:
@@ -177,10 +178,10 @@ def download_backup():
     # 마지막으로 내 컴퓨터에 받은 때를 기억한다 (자동 백업은 같은 서버에 있어서, 가끔은 밖으로 받아 둬야 한다)
     db.execute(
         "INSERT INTO meta (key, value) VALUES ('last_download', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-        (int(datetime.now(KST).timestamp()),),
+        (int(now_kst().timestamp()),),
     )
     db.commit()
-    name = f"my-calendar-backup-{datetime.now(KST):%Y-%m-%d}.json"
+    name = f"my-calendar-backup-{now_kst():%Y-%m-%d}.json"
     return Response(
         json.dumps(data, ensure_ascii=False, indent=1),
         mimetype="application/json",
@@ -192,7 +193,7 @@ def save_safety_copy(db):
     """되살리기 전의 데이터를 instance/backups/에 한 벌 남긴다 (최근 KEEP_SAFETY개만)"""
     folder = backup_folder()
     os.makedirs(folder, exist_ok=True)
-    path = os.path.join(folder, f"before-restore-{datetime.now(KST):%Y%m%d-%H%M%S}.json")
+    path = os.path.join(folder, f"before-restore-{now_kst():%Y%m%d-%H%M%S}.json")
     with open(path, "w", encoding="utf-8") as f:
         json.dump(export_data(db), f, ensure_ascii=False)
     old = sorted(n for n in os.listdir(folder) if n.startswith("before-restore-"))

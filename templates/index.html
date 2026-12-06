@@ -77,11 +77,6 @@
         <button class="seg-btn" id="btn-view-timetable" type="button" aria-pressed="false">시간표</button>
       </div>
       <button class="text-btn" id="btn-categories" type="button">카테고리</button>
-      <!-- 공유·인쇄: 고른 날짜·이 주 일정 보내기, 인쇄 / PDF로 저장 (share.js) -->
-      <button class="icon-btn settings-btn" id="btn-share" type="button" popovertarget="share-menu"
-              aria-haspopup="menu" aria-expanded="false" aria-label="공유·인쇄" title="공유·인쇄">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>
-      </button>
       <!-- 캘린더만 잠그기 (단축키 L): 비밀번호로 로그인하는 경우에만 보인다 (lock.py) -->
       {% if login_enabled %}
       <button class="icon-btn settings-btn lock-btn" id="btn-lock" type="button" aria-label="지금 잠그기 (L)" title="지금 잠그기 (L)">
@@ -96,7 +91,6 @@
   <!-- ⚙ 설정 메뉴: 화면 테마 / 글꼴 / 로그아웃 / 버전 (내용은 settings.js가 그린다.
        popover: 바깥을 누르거나 Esc를 누르면 저절로 닫힌다) -->
   <div class="settings-menu" id="settings-menu" popover role="menu" aria-label="설정"></div>
-  <div class="settings-menu share-menu" id="share-menu" popover role="menu" aria-label="공유·인쇄"></div>
   <div class="settings-menu care-menu" id="care-menu" popover role="menu" aria-label="챙기기"></div>
 
   <!-- 제목을 눌렀을 때 뜨는 빠른 이동 (내용은 jump.js가 그린다) -->

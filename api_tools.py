@@ -72,7 +72,7 @@ from api import (
     parse_time,
     undated_items,
 )
-from db import current_version, get_db
+from db import current_version, get_db, today_kst
 
 MAX_ROUTINES = 30
 MAX_ROUTINE_NAME = 30
@@ -90,7 +90,7 @@ MAX_PARSE_TEXT = 300
 def today_arg(name="today"):
     """화면(기기)이 보낸 오늘 날짜. 인터넷 서버의 시계는 한국과 날짜가 다를 수 있어서 기기 기준을 쓴다."""
     raw = request.args.get(name)
-    return Date.fromisoformat(parse_date(raw, "오늘 날짜")) if raw else Date.today()
+    return Date.fromisoformat(parse_date(raw, "오늘 날짜")) if raw else today_kst()
 
 
 def id_list(data, table, label):
@@ -371,12 +371,12 @@ def day_data(db, day):
 
 def inbox_data(db):
     """메모장 한 번에: 노트 + 목표 + 할 일 + 프로젝트 (프로젝트의 세부 할 일은 그 프로젝트 안에서만 보인다)"""
-    from api_plans import kst_today, project_list
+    from api_plans import project_list
     return {
         "notes": [note_dict(r) for r in db.execute("SELECT * FROM notes ORDER BY position, id")],
         "goals": goal_list(db),
         "todos": [t for t in undated_items(db) if not t["project"]],
-        "projects": project_list(db, kst_today()),
+        "projects": project_list(db, today_kst()),
     }
 
 
@@ -669,7 +669,7 @@ def goal_payload(data, db, existing=None):
 
     if kind == "year":
         if "year" in data or not partial:
-            year = data.get("year") or Date.today().year
+            year = data.get("year") or today_kst().year
             if not isinstance(year, int) or isinstance(year, bool) or not 2000 <= year <= 2100:
                 raise ApiError("연도를 확인해 주세요.")
             out["year"] = year

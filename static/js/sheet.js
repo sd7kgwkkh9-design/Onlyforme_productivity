@@ -22,8 +22,8 @@ import { makeSortable } from './reorder.js';
 import { timeSelect } from './timepicker.js';
 import { routineBar, routineLogView, routineManager, routineSection } from './routines.js';
 import {
-  addDays, ask, categoryChips, daysBetween, ddayLabel, dragToCalendar, el, formatLong, formatShort, icon, parseDateStr, todayStr,
-  toast,
+  addDays, ask, categoryChips, daysBetween, ddayLabel, dragToCalendar, el, formatLong, formatShort, icon, parseDateStr,
+  showError, toast, todayStr,
 } from './utils.js';
 import { openDecor, setMarks } from './decor.js';
 import { diaryEditor, diarySection } from './diary.js';
@@ -780,11 +780,6 @@ function fieldset(legend, content) {
   return el('fieldset', { class: 'field' }, el('legend', { class: 'label' }, legend), content);
 }
 
-function showError(errorEl, message, focusEl) {
-  errorEl.textContent = message;
-  errorEl.hidden = false;
-  focusEl?.focus();
-}
 
 // 색 고르기: 미리 정한 12색 + 직접 고르기(컬러 피커)
 function colorPicker(initial, name) {

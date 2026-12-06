@@ -29,6 +29,7 @@
 
 import json
 import re
+import sqlite3
 import time
 
 from flask import Blueprint, current_app, jsonify, request, session
@@ -69,6 +70,12 @@ def lib():
     except ImportError:
         raise PasskeyError("서버에 webauthn 패키지가 없어요. pip install -r requirements.txt 를 실행해 주세요.", 503) from None
     return webauthn, structs
+
+
+def bad_credential_errors():
+    """화면이 보낸 패스키 응답이 틀렸을 때 나는 예외들 (형식이 틀렸거나 서명이 맞지 않음)"""
+    from webauthn.helpers.exceptions import WebAuthnException
+    return (WebAuthnException, ValueError, KeyError, TypeError, AttributeError)
 
 
 def rp_id():
@@ -123,7 +130,7 @@ def rows():
 def has_passkeys():
     try:
         return get_db().execute("SELECT 1 FROM passkeys LIMIT 1").fetchone() is not None
-    except Exception:  # 표가 아직 없는 아주 예전 데이터 파일
+    except sqlite3.OperationalError:  # 표가 아직 없는 아주 예전 데이터 파일
         return False
 
 
@@ -197,7 +204,7 @@ def register_verify():
             expected_origin=origin(),
             require_user_verification=True,
         )
-    except Exception as e:  # 형식이 틀렸거나 서명이 맞지 않음
+    except bad_credential_errors() as e:
         current_app.logger.info("passkey register failed: %s", e)
         raise PasskeyError("패스키를 확인하지 못했어요. 다시 시도해 주세요.") from None
     transports = (data.get("credential") or {}).get("response", {}).get("transports") or []
@@ -296,7 +303,7 @@ def auth_verify():
             credential_current_sign_count=row["sign_count"],
             require_user_verification=True,
         )
-    except Exception as e:
+    except bad_credential_errors() as e:
         current_app.logger.info("passkey verify failed: %s", e)
         auth._record_fail(ip)
         raise PasskeyError("패스키를 확인하지 못했어요. 다시 시도해 주세요.", 401) from None

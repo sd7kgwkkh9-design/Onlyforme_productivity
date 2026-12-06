@@ -14,9 +14,8 @@ import re
 from flask import jsonify, request
 
 from api import ApiError, bp
-from api_plans import kst_today
 from api_tools import today_arg
-from db import get_db
+from db import get_db, today_kst
 
 MAX_QUERY = 60
 PER_KIND = 20
@@ -66,7 +65,7 @@ def search():
         raise ApiError(f"검색어는 {MAX_QUERY}자까지 쓸 수 있어요.")
     if not q:
         return jsonify(q="", total=0, groups=[])
-    today = (today_arg() if request.args.get("today") else kst_today()).isoformat()
+    today = (today_arg() if request.args.get("today") else today_kst()).isoformat()
     terms, pats = like_terms(q)
     db = get_db()
     groups = []

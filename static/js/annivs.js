@@ -8,7 +8,7 @@
 
 import { api } from './api.js';
 import { emojiPicker } from './routines.js';
-import { ask, ddayLabel, el, formatShort, toast, todayStr } from './utils.js';
+import { ask, ddayLabel, el, formatShort, pad, toast, todayStr } from './utils.js';
 
 const KINDS = [['birthday', '생일'], ['yearly', '기념일'], ['days', '날짜 세기']];
 const KIND_NAME = Object.fromEntries(KINDS);
@@ -17,7 +17,7 @@ const DDAY_CHOICES = [[0, '안 띄움'], [7, '7일 전부터'], [14, '14일 전�
 const DEFAULT_EMOJI = { birthday: '🎂', yearly: '💍', days: '💕' };
 
 /** 기념일 한 줄 설명: '음력 8/15 · D-13 6주년', '오늘 80일째 · 100일까지 20일' */
-export function annivSummary(a) {
+function annivSummary(a) {
   const [y, m, d] = a.date.split('-').map(Number);
   const base = a.lunar ? `음력 ${a.leap ? '윤' : ''}${m}/${d}` : a.kind === 'days' ? `${y}.${m}.${d}부터` : `${m}/${d}`;
   const parts = [base];
@@ -30,8 +30,8 @@ export function annivSummary(a) {
 }
 
 /** sheet.showView('annivs', annivManager({...}))로 연다. date를 주면 그 날짜로 새 기념일 창을 바로 연다 */
-export function annivManager({ onChanged, date = null }) {
-  let editing = date ? { new: true, date } : null; // null | {new, date} | 기념일
+export function annivManager({ onChanged, date: startDate = null }) {
+  let editing = startDate ? { new: true, date: startDate } : null; // null | {new, date} | 기념일
 
   async function render(sheet) {
     sheet.setHead('기념일', '생일·기념일은 매년, 날짜 세기는 100일마다 달력에 보여요.', { back: false });
@@ -124,7 +124,6 @@ export function annivManager({ onChanged, date = null }) {
         el('button', { type: 'submit', class: 'btn primary' }, a ? '저장' : '추가')));
     node.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const pad = (n) => String(n).padStart(2, '0');
       const payload = {
         title: title.value, emoji: picker.value, kind, lunar: lunar.checked, leap: lunar.checked && leap.checked,
         from_one: fromOne.checked, dday_days: Number(dday.value),

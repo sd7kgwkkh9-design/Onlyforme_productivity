@@ -39,9 +39,8 @@ from api import (
     parse_range,
     parse_time,
 )
-from api_plans import kst_today
 from api_tools import id_list
-from db import get_db
+from db import get_db, today_kst
 
 MAX_TIMETABLES = 12
 MAX_BLOCKS = 200
@@ -259,7 +258,7 @@ def one_timetable(db, tid):
 @bp.get("/timetables")
 def list_timetables():
     db = get_db()
-    since = (kst_today() - timedelta(days=7)).isoformat()
+    since = (today_kst() - timedelta(days=7)).isoformat()
     skips = [
         {"timetable_id": r["timetable_id"], "block_id": r["block_id"], "date": r["date"]}
         for r in db.execute("SELECT * FROM timetable_skips WHERE date >= ? ORDER BY date", (since,))

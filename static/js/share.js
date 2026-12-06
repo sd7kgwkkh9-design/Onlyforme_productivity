@@ -1,9 +1,8 @@
-// 공유하기·인쇄
-//
-// 상단의 공유 버튼(↑)을 누르면 작은 메뉴가 뜬다.
-//   - '11월 12일 (목) 일정 보내기' : 고른 날짜의 일정을 글로 만들어 보낸다
-//   - '이 주 일정 보내기'          : 그 날짜가 들어 있는 한 주(일~토)의 일정
-//   - '인쇄 / PDF로 저장'          : 지금 보이는 달력(월간·주간)을 종이·PDF로
+// 공유하기·인쇄 — ⚙ 설정 메뉴 맨 위의 '보내기 · 인쇄'와 '링크 · 위젯' 묶음
+//   - '11월 12일 (목) 일정' : 고른 날짜의 일정을 글로 만들어 보낸다
+//   - '이 주 일정'          : 그 날짜가 들어 있는 한 주(일~토)의 일정
+//   - '인쇄 / PDF로 저장'   : 지금 보이는 달력(월간·주간)을 종이·PDF로
+//   - 보기 전용 링크 · 캘린더 구독 · 홈 화면 위젯 : 만드는 창(links.js)을 그 칸으로 연다
 //
 // 보내기는 휴대폰·맥의 '공유' 창(카톡, 메시지, 메모 …)을 연다(Web Share API).
 // 공유 창이 없는 브라우저(예: 윈도우의 일부 브라우저)에서는 글을 복사해 두고 알려 준다.
@@ -24,7 +23,7 @@ function line(o) {
 }
 
 /** 하루 일정을 글로 */
-export async function dayText(date, appName) {
+async function dayText(date, appName) {
   const { items } = await api.calendar(date, addDays(date, 1));
   const lines = items.filter((o) => o.date === date).map(line);
   return [
@@ -36,7 +35,7 @@ export async function dayText(date, appName) {
 }
 
 /** 한 주(start = 일요일) 일정을 글로. 일정이 없는 날은 건너뛴다. */
-export async function weekText(start, appName) {
+async function weekText(start, appName) {
   const end = addDays(start, 7);
   const { items } = await api.calendar(start, end);
   const s = parseDateStr(start);
@@ -57,7 +56,7 @@ export async function weekText(start, appName) {
 }
 
 /** 공유 창 열기 → 없으면 복사 */
-export async function sendText(title, text) {
+async function sendText(title, text) {
   if (navigator.share) {
     try {
       await navigator.share({ title, text });
@@ -75,62 +74,38 @@ export async function sendText(title, text) {
 }
 
 /** 인쇄 / PDF로 저장: 지금 보이는 달력만 깔끔하게 (style.css의 @media print) */
-export function printCalendar(beforePrint) {
+function printCalendar(beforePrint) {
   beforePrint?.();
   // 메뉴(popover)가 닫히고 화면이 다시 그려진 뒤에 인쇄 창을 연다
   setTimeout(() => window.print(), 120);
 }
 
 /**
- * 공유 메뉴 만들기
+ * 설정 메뉴에 넣을 공유 묶음. 메뉴를 열 때마다 새로 만든다 (고른 날짜가 바뀌므로).
  * @param {object} o
- * @param {HTMLElement} o.button  상단의 공유 버튼 (popovertarget="share-menu")
- * @param {HTMLElement} o.menu    <div id="share-menu" popover>
  * @param {() => {date: string, weekStart: string}} o.current  지금 고른 날짜, 그 날짜가 든 주의 일요일
  * @param {string} o.appName
  * @param {() => void} o.beforePrint  인쇄 전에 달력 크기 맞추기
+ * @param {(tab: string) => void} [o.onOpenLinks]  링크 창 열기 ('share' | 'ics' | 'widget')
+ * @param {() => void} o.close  메뉴 닫기
  */
-export function initShare({ button, menu, current, appName, beforePrint, onOpenLinks = null }) {
-  if (!button || !menu) return;
+export function shareItems({ current, appName, beforePrint, onOpenLinks = null, close }) {
+  const { date, weekStart } = current();
+  const end = addDays(weekStart, 6);
   const item = (label, sub, run) => el('button', {
-    type: 'button', role: 'menuitem', class: 'menu-choice share-choice',
-    onclick: async () => {
-      if (menu.hidePopover) menu.hidePopover();
-      try { await run(); } catch (e) { toast(e.message, 'error'); }
-    },
-  }, el('span', { class: 'share-main' }, label), sub ? el('span', { class: 'share-sub' }, sub) : null);
-
-  function render() {
-    const { date, weekStart } = current();
-    const end = addDays(weekStart, 6);
-    menu.replaceChildren(
-      el('p', { class: 'menu-label' }, '보내기'),
-      item(`${dayLabel(date)} 일정`, '카톡·메시지로 보내기', async () => sendText(`${dayLabel(date)} 일정`, await dayText(date, appName))),
-      item('이 주 일정', `${formatShort(weekStart)} ~ ${formatShort(end)}`, async () => sendText('이번 주 일정', await weekText(weekStart, appName))),
-      onOpenLinks ? el('p', { class: 'menu-label share-sep' }, '링크로') : null,
-      onOpenLinks ? item('보기 전용 링크', '받은 사람은 보기만, 언제든 끊기', () => onOpenLinks('share')) : null,
-      onOpenLinks ? item('캘린더 구독 · 위젯', '아이폰 기본 캘린더, 홈 화면 위젯', () => onOpenLinks('ics')) : null,
-      el('p', { class: 'menu-label share-sep' }, '종이·파일로'),
-      item('인쇄 / PDF로 저장', '지금 보이는 달력 그대로', () => printCalendar(beforePrint)),
-    );
-  }
-
-  if (typeof menu.showPopover === 'function') {
-    menu.addEventListener('beforetoggle', (e) => {
-      const open = e.newState === 'open';
-      button.setAttribute('aria-expanded', String(open));
-      if (!open) return;
-      render();
-      const r = button.getBoundingClientRect();
-      menu.style.top = `${r.bottom + 6}px`;
-      menu.style.right = `${Math.max(8, window.innerWidth - r.right)}px`;
-    });
-  } else {
-    // 아주 오래된 브라우저: 메뉴 대신 고른 날짜 보내기
-    button.removeAttribute('popovertarget');
-    button.addEventListener('click', async () => {
-      const { date } = current();
-      sendText(`${dayLabel(date)} 일정`, await dayText(date, appName));
-    });
-  }
+    type: 'button', role: 'menuitem', class: `menu-choice${sub ? ' share-choice' : ''}`,
+    onclick: () => { close(); run(); },
+  }, sub ? el('span', { class: 'share-main' }, label) : label, sub ? el('span', { class: 'share-sub' }, sub) : null);
+  return [
+    el('p', { class: 'menu-label' }, '보내기 · 인쇄'),
+    item(`${dayLabel(date)} 일정`, '카톡·메시지로 보내기', async () => sendText(`${dayLabel(date)} 일정`, await dayText(date, appName))),
+    item('이 주 일정', `${formatShort(weekStart)} ~ ${formatShort(end)}`, async () => sendText('이번 주 일정', await weekText(weekStart, appName))),
+    item('인쇄 / PDF로 저장', '', () => printCalendar(beforePrint)),
+    ...(onOpenLinks ? [
+      el('p', { class: 'menu-label' }, '링크 · 위젯'),
+      item('보기 전용 링크…', '', () => onOpenLinks('share')),
+      item('캘린더 구독…', '', () => onOpenLinks('ics')),
+      item('홈 화면 위젯…', '', () => onOpenLinks('widget')),
+    ] : []),
+  ];
 }

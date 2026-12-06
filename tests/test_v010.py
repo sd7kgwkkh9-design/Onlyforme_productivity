@@ -47,7 +47,8 @@ def test_index_has_share_menu_markdown_and_version(tmp_path):
 
     html = make_client(tmp_path).get("/").get_data(as_text=True)
     assert f'data-version="{APP_VERSION}"' in html
-    assert 'id="btn-share"' in html and 'id="share-menu"' in html
+    # 공유·인쇄는 따로 버튼 없이 ⚙ 설정 메뉴 안에 (share.js의 shareItems)
+    assert 'id="btn-share"' not in html and 'id="settings-menu"' in html
     # 마크다운 라이브러리는 지문 붙은 주소로 (처음 메모를 볼 때만 불러온다)
     assert re.search(r'data-marked="/static/vendor/marked/marked\.esm\.js\?v=[0-9a-f]{10}"', html)
     assert re.search(r'data-purify="/static/vendor/dompurify/purify\.es\.js\?v=[0-9a-f]{10}"', html)

@@ -19,7 +19,7 @@ const marks = new Map();
 // 일기를 쓴 날 'YYYY-MM-DD' → 기분 이모지('' 가능). 달력에는 작은 점 하나만 보인다 (diary.js)
 const diaries = new Map();
 
-export const markOf = (date) => marks.get(date) || null;
+const markOf = (date) => marks.get(date) || null;
 
 /** 서버에서 받은 [start, end) 기간의 스티커·일기 표시로 바꿔 넣는다 (그 기간에서 없어진 것은 지운다) */
 export function setMarks(list, start, end, diaryList = null) {

@@ -1,4 +1,4 @@
-// ⚙ 설정 메뉴: 화면 테마(+ 테마…) / 배경 사진 / 글꼴 / 글자 크기 / 연결·잠금 / 내 데이터 / 이 기기에서 로그아웃 / 앱 이름과 버전
+// ⚙ 설정 메뉴: 보내기·인쇄 / 링크·위젯 / 화면 테마(+ 테마…) / 배경 사진 / 글꼴 / 글자 크기 / 잠금 / 내 데이터 / 이 기기에서 로그아웃 / 앱 이름과 버전
 //
 // - 화면 모드·테마·배경 사진·글꼴·글자 크기는 기기(브라우저)마다 따로 저장된다. 폰은 다크+주아+작게, 맥은 라이트+Pretendard+보통처럼 쓸 수 있다.
 // - 실제 색·글꼴·크기는 style.css가 바꾼다. 여기서는 <html data-theme data-palette data-bg data-font data-fs>만 바꾼다.
@@ -210,6 +210,8 @@ function renderMenu(loginEnabled, appName, version) {
   fileInput.addEventListener('change', () => pickBackground(fileInput.files?.[0]));
 
   const parts = [
+    // 보내기·인쇄, 링크·위젯 (share.js). 고른 날짜가 바뀌므로 메뉴를 열 때마다 채운다
+    hooks.shareItems ? el('div', { class: 'menu-share', role: 'none' }) : null,
     el('p', { class: 'menu-label', id: 'menu-label-theme' }, '화면 테마'),
     el('div', { role: 'group', 'aria-labelledby': 'menu-label-theme' },
       THEMES.map(([v, label]) => choice('themeChoice', v, label, theme, pickTheme))),
@@ -243,11 +245,8 @@ function renderMenu(loginEnabled, appName, version) {
         title: `${label} (${v}%)`,
         onclick: () => pickSize(v),
       }, el('span', { style: { 'font-size': `${(18 * Number(v)) / 100}px` } }, '가')))),
-    // 밖에서 보기(공유 링크·캘린더 구독·홈 화면 위젯), 패스키, 캘린더만 잠그기
-    el('p', { class: 'menu-label' }, '연결 · 잠금'),
-    hooks.onOpenLinks
-      ? el('button', { type: 'button', role: 'menuitem', class: 'menu-choice', onclick: () => { menu.hidePopover?.(); hooks.onOpenLinks('share'); } }, '공유 링크 · 캘린더 구독 · 위젯…')
-      : null,
+    // 패스키, 캘린더만 잠그기 (비밀번호로 로그인할 때만)
+    loginEnabled ? el('p', { class: 'menu-label' }, '잠금') : null,
     loginEnabled && hooks.onOpenSecurity
       ? el('button', { type: 'button', role: 'menuitem', class: 'menu-choice', onclick: () => { menu.hidePopover?.(); hooks.onOpenSecurity(); } },
           '잠금 · 패스키…', hooks.bioLock ? el('span', { class: 'menu-size-name' }, '자동 잠금 켬') : null)
@@ -355,12 +354,12 @@ function placeMenu() {
 }
 
 export function initSettings({
-  loginEnabled = false, appName = '', version = '', onOpenLinks = null, onOpenSecurity = null, bioLock = false,
+  loginEnabled = false, appName = '', version = '', shareItems = null, onOpenSecurity = null, bioLock = false,
   onLockNow = null, onOpenBackup = null, onOpenShortcuts = null,
 } = {}) {
   button = document.getElementById('btn-settings');
   menu = document.getElementById('settings-menu');
-  hooks = { onOpenLinks, onOpenSecurity, bioLock, onLockNow, onOpenBackup, onOpenShortcuts };
+  hooks = { shareItems, onOpenSecurity, bioLock, onLockNow, onOpenBackup, onOpenShortcuts };
   menuArgs = [loginEnabled, appName, version];
   veil = read(VEIL_KEY, VEILS.map(([v]) => v), 'mid');
   theme = read(THEME_KEY, ['light', 'dark'], 'auto');
@@ -392,6 +391,7 @@ export function initSettings({
       const open = e.newState === 'open';
       button.setAttribute('aria-expanded', String(open));
       if (!open) return;
+      menu.querySelector('.menu-share')?.replaceChildren(...hooks.shareItems({ close: () => menu.hidePopover() }));
       placeMenu();
       FONTS.forEach(([v]) => loadFontCss(v)); // 메뉴 글자를 각 글꼴로 미리 보여 주려고 (필요한 글자 조각만 받는다)
     });

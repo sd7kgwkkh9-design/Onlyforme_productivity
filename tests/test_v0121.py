@@ -2,7 +2,7 @@
 
 import json
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 import pytest
 
@@ -20,7 +20,8 @@ def boot_of(client, url="/"):
 
 
 def kst_today():
-    return datetime.now(app_module.KST).date()
+    from db import today_kst
+    return today_kst()
 
 
 @pytest.fixture

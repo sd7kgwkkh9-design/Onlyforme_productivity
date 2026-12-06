@@ -6,9 +6,8 @@
 // 쓰는 곳: 일정 메뉴의 '다른 날로 옮기기·복사', 메모장 할 일의 '날짜 정하기'.
 // 키보드: 화살표로 하루·한 주씩 움직이고 Enter로 고른다. Esc나 바깥을 누르면 취소.
 
-import { WEEKDAYS, addDays, el, fillDialog, formatShort, icon, parseDateStr, todayStr } from './utils.js';
+import { WEEKDAYS, addDays, el, fillDialog, formatShort, icon, pad, parseDateStr, todayStr } from './utils.js';
 
-const pad = (n) => String(n).padStart(2, '0');
 
 /**
  * @param {object} o

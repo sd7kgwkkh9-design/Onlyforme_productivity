@@ -26,9 +26,9 @@ from datetime import timedelta
 from flask import jsonify
 
 from api import ApiError, bp, json_body, parse_date, parse_time
-from api_plans import check_emoji, kst_today, text_field
+from api_plans import check_emoji, text_field
 from api_tools import today_arg
-from db import get_db
+from db import get_db, today_kst
 
 MAX_REPEATS = 50
 MAX_TITLE = 40
@@ -111,7 +111,7 @@ def repeat_payload(data, existing=None):
     """보낸 칸만 검사해서 {DB 칸: 값}. 새로 만들 때(existing=None)는 빠진 칸에 기본값"""
     cur = dict(existing) if existing else {
         "title": None, "emoji": "🔁", "freq": "weekly", "weekdays": "", "interval": 1, "month_day": 1,
-        "time": None, "start_date": kst_today().isoformat(), "end_date": None, "memo": "",
+        "time": None, "start_date": today_kst().isoformat(), "end_date": None, "memo": "",
     }
     f = {}
     if "title" in data or existing is None:

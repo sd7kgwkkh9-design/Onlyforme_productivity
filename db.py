@@ -47,6 +47,8 @@ import json
 import os
 import sqlite3
 import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from flask import current_app, g
 
@@ -445,6 +447,19 @@ def seed_about(conn):
 
 
 # ---------------------------------------------------------------- 한국 시간
+KST = ZoneInfo("Asia/Seoul")
+
+
+def now_kst():
+    """지금 한국 시각 (인터넷 서버의 시계는 한국이 아닐 수 있다)"""
+    return datetime.now(KST)
+
+
+def today_kst():
+    """오늘 한국 날짜"""
+    return now_kst().date()
+
+
 KST_OFFSET = 9 * 3600  # 한국은 UTC보다 9시간 빠르다 (서머타임 없음)
 TIME_COLUMNS = ("created_at", "updated_at", "done_at", "last_used_at")
 ALREADY_KST = {("links", "last_used_at")}  # 처음부터 파이썬에서 한국 시간을 계산해 적던 칸 (links.py)

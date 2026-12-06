@@ -16,9 +16,8 @@ import argparse
 import getpass
 import mimetypes
 import os
+import sqlite3
 import sys
-from datetime import datetime
-from zoneinfo import ZoneInfo
 
 from flask import Flask, g, render_template, request, session
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -49,9 +48,8 @@ APP_SHORT_NAME = "Onlyforme"   # 휴대폰 홈 화면 아이콘 아래 이름 (�
 
 # 버전 (유의적 버전 MAJOR.MINOR.PATCH) — ⚙ 설정 메뉴 맨 아래에 보인다.
 # 새 기능을 넣으면 가운데 숫자를, 고치기만 했으면 끝 숫자를 올린다.
-APP_VERSION = "0.15.8"
+APP_VERSION = "1.0.0"
 
-KST = ZoneInfo("Asia/Seoul")  # 첫 화면에 실어 보낼 '오늘' (서버 시계는 한국이 아닐 수 있다)
 
 # 홈 화면 설치용 manifest 파일의 형식을 브라우저에 올바르게 알려 준다.
 mimetypes.add_type("application/manifest+json", ".webmanifest")
@@ -104,7 +102,7 @@ def create_app(database_path=None, production=False, demo_mode=False):
         # 첫 화면에 바로 필요한 내용을 페이지에 같이 실어 보낸다 (api_tools.boot_data)
         # → 페이지를 받은 뒤 서버에 다시 묻는 왕복이 없어서 열자마자 일정이 보인다. 실패해도 페이지는 그대로 연다.
         try:
-            boot = api_tools.boot_data(db.get_db(), request.args, datetime.now(KST).date())
+            boot = api_tools.boot_data(db.get_db(), request.args, db.today_kst())
         except Exception:
             app.logger.exception("첫 화면 내용을 만들지 못했어요 (화면이 따로 받아 옵니다)")
             boot = None
@@ -131,7 +129,7 @@ def create_app(database_path=None, production=False, demo_mode=False):
         if request.method == "GET" and request.path.startswith("/api/"):
             try:
                 g.data_version = db.current_version(db.get_db())
-            except Exception:  # 데이터 파일을 못 여는 경우 등: 번호 없이 그대로 응답
+            except sqlite3.Error:  # 데이터 파일을 못 여는 경우 등: 번호 없이 그대로 응답
                 g.data_version = None
 
     @app.after_request

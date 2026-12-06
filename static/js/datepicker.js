@@ -6,9 +6,8 @@
 //                  끝 날짜는 처음에 시작 날짜가 있는 달의 말일로 채워 둔다 (빠른 입력과 같은 규칙)
 //  - 아래에 고른 날짜 목록이 보이고, 각각 ×로 뺄 수 있다.
 
-import { WEEKDAYS, addDays, datesBetween, el, formatShort, icon, parseDateStr, toDateStr, todayStr } from './utils.js';
+import { WEEKDAYS, addDays, datesBetween, el, formatShort, icon, pad, parseDateStr, toDateStr, todayStr } from './utils.js';
 
-const pad = (n) => String(n).padStart(2, '0');
 const MAX_CHIPS = 12;
 const MAX_REPEAT_DAYS = 366;
 
@@ -23,7 +22,7 @@ const mondayOf = (date) => addDays(date, -((parseDateStr(date).getDay() + 6) % 7
  * start~end(포함) 중 요일이 weekdays(일=0 … 토=6)인 날짜들. interval=2면 첫 날이 있는 주부터 한 주 건너 한 주.
  * (quickadd.py의 repeat_dates와 같은 계산)
  */
-export function repeatDates(start, end, weekdays, interval = 1) {
+function repeatDates(start, end, weekdays, interval = 1) {
   if (!start || !end || end < start) return [];
   const last = addDays(start, MAX_REPEAT_DAYS - 1) < end ? addDays(start, MAX_REPEAT_DAYS - 1) : end;
   let days = datesBetween(start, last).filter((d) => weekdays.has(parseDateStr(d).getDay()));
@@ -165,7 +164,7 @@ export class MultiDatePicker {
         ),
       ),
       el('p', { class: 'picker-hint' }, hint),
-      this.mode === 'repeat' ? this.renderRepeat() : null,
+      ...(this.mode === 'repeat' ? [this.renderRepeat()] : []),   // replaceChildren은 null을 'null' 글자로 넣는다
       this.renderGrid(),
       this.renderSummary(),
     );

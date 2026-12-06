@@ -282,8 +282,8 @@ def test_ics_has_weekly_classes_with_exdates_and_anniversaries(client):
     from icalendar import Calendar
     tt = make_timetable(client, start_date=None, end_date=None)
     b = client.post(f"/api/timetables/{tt['id']}/blocks", json={"title": "컴구", "weekdays": [1], "start_time": "09:00", "end_time": "10:30", "place": "301"}).get_json()["blocks"][0]
-    from api_plans import kst_today
-    d = kst_today() + timedelta(days=7)   # 구독 파일은 서버(한국) 날짜 기준
+    from db import today_kst
+    d = today_kst() + timedelta(days=7)   # 구독 파일은 서버(한국) 날짜 기준
     while d.weekday() != 0:
         d += timedelta(days=1)
     skip_day = d.isoformat()

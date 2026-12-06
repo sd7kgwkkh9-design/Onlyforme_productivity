@@ -35,7 +35,7 @@ function pickToday(list) {
   return list[dayOfYear % list.length];
 }
 
-export function goalProgressText(g) {
+function goalProgressText(g) {
   return g.measure === 'check' ? '' : `${g.current}/${g.target}`;
 }
 
