@@ -3,6 +3,7 @@
 
   GET    /api/repeats?today=     목록 (+ 다음에 돌아오는 날짜)
   POST   /api/repeats            더하기 {title, emoji, freq, weekdays, interval, month_day, time, start, end, memo}
+  PUT    /api/repeats/order      순서 바꾸기 {ids: [...]} (목록과 하루 화면 이름표가 이 순서)
   PUT    /api/repeats/<id>       고치기 (보낸 칸만)
   DELETE /api/repeats/<id>       빼기
   달력에 보이는 날짜는 /api/calendar, /api/day의 repeats에 같이 실린다 (기념일처럼).
@@ -27,7 +28,7 @@ from flask import jsonify
 
 from api import ApiError, bp, json_body, parse_date, parse_time
 from api_plans import check_emoji, text_field
-from api_tools import today_arg
+from api_tools import id_list, today_arg
 from db import get_db, today_kst
 
 MAX_REPEATS = 50
@@ -183,6 +184,15 @@ def create_repeat():
     )
     db.commit()
     return jsonify(repeat_dict(get_repeat_or_404(db, cur.lastrowid), today_arg())), 201
+
+
+@bp.put("/repeats/order")
+def reorder_repeats():
+    db = get_db()
+    ids = id_list(json_body(), "repeats", "반복하는 일")
+    db.executemany("UPDATE repeats SET position = ? WHERE id = ?", [(i + 1, rid) for i, rid in enumerate(ids)])
+    db.commit()
+    return jsonify(ids=ids)
 
 
 @bp.put("/repeats/<int:repeat_id>")

@@ -6,6 +6,7 @@
 // 달력 칸과 하루 화면 위쪽에 '🔁 분리수거'처럼 보이고, 누르면 이 창이 열린다.
 
 import { api } from './api.js';
+import { makeSortable } from './reorder.js';
 import { emojiPicker } from './routines.js';
 import { timeSelect } from './timepicker.js';
 import { ask, el, formatShort, toast, todayStr, WEEKDAYS } from './utils.js';
@@ -41,16 +42,25 @@ export function repeatManager({ onChanged, editId = null }) {
       sheet.setFoot();
       return;
     }
+    const rows = el('ul', { class: 'routine-list repeat-list' }, list.map((r) => el('li', { class: 'routine-row', 'data-id': r.id },
+      el('span', { class: 'routine-row-emoji', 'aria-hidden': 'true' }, r.emoji),
+      el('span', { class: 'routine-row-main' },
+        el('span', { class: 'routine-row-name' }, r.title),
+        el('span', { class: 'routine-row-last' }, summary(r))),
+      el('span', { class: 'cat-actions' },
+        el('button', { type: 'button', class: 'btn sm ghost', onclick: () => { editing = r; render(sheet); } }, '수정'),
+        el('button', { type: 'button', class: 'btn sm ghost danger', onclick: () => remove(r, changed) }, '삭제')),
+      // ≡를 잡고 끌어서 순서 바꾸기 (습관 창과 같은 자리, 하루 화면 이름표도 이 순서)
+      list.length > 1 ? el('button', { type: 'button', class: 'drag-handle', 'aria-label': `순서 바꾸기: ${r.title}` }, '≡') : null)));
+    if (list.length > 1) {
+      makeSortable(rows, {
+        scroller: sheet.bodyEl,
+        onChange: async (ids) => { try { await api.reorderRepeats(ids); await onChanged(); } catch (e) { toast(e.message, 'error'); await render(sheet); } },
+      });
+    }
     sheet.setBody(
       list.length
-        ? el('ul', { class: 'routine-list repeat-list' }, list.map((r) => el('li', { class: 'routine-row' },
-            el('span', { class: 'routine-row-emoji', 'aria-hidden': 'true' }, r.emoji),
-            el('span', { class: 'routine-row-main' },
-              el('span', { class: 'routine-row-name' }, r.title),
-              el('span', { class: 'routine-row-last' }, summary(r))),
-            el('span', { class: 'cat-actions' },
-              el('button', { type: 'button', class: 'btn sm ghost', onclick: () => { editing = r; render(sheet); } }, '수정'),
-              el('button', { type: 'button', class: 'btn sm ghost danger', onclick: () => remove(r, changed) }, '삭제')))))
+        ? rows
         : el('div', { class: 'empty repeat-empty' },
             el('p', {}, '매주 월요일 분리수거, 매달 25일 월세처럼'),
             el('p', {}, '일정하게 돌아오는 일을 넣어 두세요.')),

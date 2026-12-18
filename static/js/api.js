@@ -212,6 +212,7 @@ export const api = {
   createRepeat: (payload) => request('POST', '/api/repeats', payload),
   updateRepeat: (id, payload) => request('PUT', `/api/repeats/${id}`, payload),
   deleteRepeat: (id) => request('DELETE', `/api/repeats/${id}`),
+  reorderRepeats: (ids) => request('PUT', '/api/repeats/order', { ids }),
 
   // 시간표 — 달력에 보이는 수업은 calendar / day로 함께 받는다
   timetables: () => cachedGet('/api/timetables'),
