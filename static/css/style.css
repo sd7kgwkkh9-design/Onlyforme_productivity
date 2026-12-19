@@ -603,6 +603,11 @@ dialog.ask p { margin: 0 0 calc(18px * var(--fs)); font-size: calc(15px * var(--
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: calc(11px * var(--fs)); font-weight: 500; color: var(--sun);
 }
+/* 날씨가 있는 공휴일: 날씨는 아이콘만 남기고, 이름은 그 아이콘 왼쪽에 둔다 (기온은 하루 화면에서 보인다) */
+.fc td.fc-daygrid-day:has(.holiday-bg) .fc-daygrid-day-top .wx :is(.wx-temp, .wx-rain) { display: none; }
+.fc td.fc-daygrid-day:has(.holiday-bg):has(.fc-daygrid-day-top .wx) .holiday-name {
+  right: calc(8px + 17px * var(--fs)); max-width: calc(100% - 26px - 39px * var(--fs)); /* 왼쪽 날짜 숫자 · 오른쪽 아이콘만큼 비우기 */
+}
 .fc td.fc-daygrid-day:has(.holiday-bg) .fc-daygrid-day-number { color: var(--sun); }
 .fc td.fc-daygrid-day.fc-day-today:has(.holiday-bg) .fc-daygrid-day-number { color: var(--on-accent); }
 

@@ -48,7 +48,7 @@ APP_SHORT_NAME = "Onlyforme"   # 휴대폰 홈 화면 아이콘 아래 이름 (�
 
 # 버전 (유의적 버전 MAJOR.MINOR.PATCH) — ⚙ 설정 메뉴 맨 아래에 보인다.
 # 새 기능을 넣으면 가운데 숫자를, 고치기만 했으면 끝 숫자를 올린다.
-APP_VERSION = "1.0.1"
+APP_VERSION = "1.0.2"
 
 
 # 홈 화면 설치용 manifest 파일의 형식을 브라우저에 올바르게 알려 준다.
